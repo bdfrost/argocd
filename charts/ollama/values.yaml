@@ -29,6 +29,14 @@ ollama:
       value: "1"
     - name: OLLAMA_KEEP_ALIVE
       value: "2m"
+    # Turn off llama-server's host-RAM prompt cache. Its default 8192 MiB cap
+    # plus the runner overflows the 10Gi limit: each Frigate review saves a
+    # ~1.2 GiB prompt state, and ollama was OOMKilled 42 times in under three
+    # days (2026-11-29). With one slot and Frigate prompts that share almost
+    # nothing, the cache bought little. Ollama has no setting for it and does
+    # not pass --cache-ram, so the runner picks this up from its environment.
+    - name: LLAMA_ARG_CACHE_RAM
+      value: "0"
   runtimeClassName: nvidia
   ollama:
     gpu:
