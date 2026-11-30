@@ -40,6 +40,15 @@ plex-media-server:
       nvidia:
         enabled: false
     configExistingClaim: plex-config-pvc-v5
+    # Startup on the iSCSI config volume can be slow; liveness used to kill PMS
+    # after ~4 min, mid-startup. Allow up to 15 min (90 x 10s) before liveness applies.
+    startupProbe:
+      httpGet:
+        path: /identity
+        port: 32400
+      periodSeconds: 10
+      timeoutSeconds: 10
+      failureThreshold: 90
     livenessProbe:
       httpGet:
         path: /identity
