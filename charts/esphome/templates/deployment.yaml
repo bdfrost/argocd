@@ -60,8 +60,11 @@ spec:
           requests:
             cpu: 100m
             memory: 256Mi
+          # ESP-IDF builds (the Atom Echo voice satellite) run one compiler per
+          # node CPU and went past 3Gi. An OOM kill leaves the job queued, so
+          # the dashboard retried it on every start and crashlooped.
           limits:
-            memory: 3Gi
+            memory: 6Gi
         # Device YAMLs, secrets.yaml and the Device Builder's state, plus the
         # PlatformIO toolchains and build cache under .esphome.
         volumeMounts:
