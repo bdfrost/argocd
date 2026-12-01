@@ -410,7 +410,7 @@ data:
         - Frigate:
             icon: frigate.png
             href: https://frigate.frost.haus
-            description: Cameras and NVR (Coral)
+            description: Cameras and NVR
         - Immich:
             icon: immich.png
             href: https://immich.frost.haus
