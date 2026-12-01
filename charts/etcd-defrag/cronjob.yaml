@@ -27,38 +27,37 @@ spec:
             - key: node-role.kubernetes.io/control-plane
               operator: Exists
               effect: NoSchedule
-          containers:
-            - name: defrag
-              image: registry.k8s.io/etcd:3.7.4-0
-              command:
-                - /bin/sh
-                - -ec
-                - |
-                  echo "=== etcd endpoint status BEFORE ==="
-                  ETCDCTL_API=3 etcdctl \
-                    --endpoints=https://127.0.0.1:2379 \
-                    --cacert=/etc/kubernetes/pki/etcd/ca.crt \
-                    --cert=/etc/kubernetes/pki/etcd/server.crt \
-                    --key=/etc/kubernetes/pki/etcd/server.key \
-                    endpoint status -w table
-                  echo "=== running defrag ==="
-                  ETCDCTL_API=3 etcdctl \
-                    --endpoints=https://127.0.0.1:2379 \
-                    --cacert=/etc/kubernetes/pki/etcd/ca.crt \
-                    --cert=/etc/kubernetes/pki/etcd/server.crt \
-                    --key=/etc/kubernetes/pki/etcd/server.key \
-                    defrag --command-timeout=120s
-                  echo "=== etcd endpoint status AFTER ==="
-                  ETCDCTL_API=3 etcdctl \
-                    --endpoints=https://127.0.0.1:2379 \
-                    --cacert=/etc/kubernetes/pki/etcd/ca.crt \
-                    --cert=/etc/kubernetes/pki/etcd/server.crt \
-                    --key=/etc/kubernetes/pki/etcd/server.key \
-                    endpoint status -w table
-              volumeMounts:
+          # The etcd image is distroless (no /bin/sh), so each step is its own
+          # container calling etcdctl directly. Init containers run in order:
+          # status before, then defrag, then status after in the main container.
+          initContainers:
+            - name: status-before
+              image: &image registry.k8s.io/etcd:3.7.4-0
+              command: &status [etcdctl, endpoint, status, -w, table]
+              env: &env
+                - name: ETCDCTL_ENDPOINTS
+                  value: https://127.0.0.1:2379
+                - name: ETCDCTL_CACERT
+                  value: /etc/kubernetes/pki/etcd/ca.crt
+                - name: ETCDCTL_CERT
+                  value: /etc/kubernetes/pki/etcd/server.crt
+                - name: ETCDCTL_KEY
+                  value: /etc/kubernetes/pki/etcd/server.key
+              volumeMounts: &mounts
                 - name: etcd-certs
                   mountPath: /etc/kubernetes/pki/etcd
                   readOnly: true
+            - name: defrag
+              image: *image
+              command: [etcdctl, defrag, --command-timeout=120s]
+              env: *env
+              volumeMounts: *mounts
+          containers:
+            - name: status-after
+              image: *image
+              command: *status
+              env: *env
+              volumeMounts: *mounts
           volumes:
             - name: etcd-certs
               hostPath:
