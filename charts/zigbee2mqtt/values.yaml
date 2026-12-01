@@ -8,5 +8,5 @@ replicas: 1
 image:
   repository: koenkk/zigbee2mqtt
   # Matches the add-on it replaces. Bump separately once it runs here.
-  tag: "2.14.3"
+  tag: "2.14.4"
   pullPolicy: IfNotPresent
