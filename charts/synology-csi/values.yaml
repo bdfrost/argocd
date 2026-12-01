@@ -30,19 +30,13 @@ synology-csi:
        csi.storage.k8s.io/fstype: btrfs  
        location: /volume4 
        protocol: iscsi 
+    # NFS classes disabled: the Synology serves NFS only up to v4.0 but these
+    # mounted with vers=4.1, so volumes never mounted (see frigate, 9da16bf).
+    # Use the iscsi classes on /volume4 instead.
     nfs-delete:
-      mountOptions:
-        - vers=4.1
-      parameters:
-        protocol: nfs
-      reclaimPolicy: Delete
-      test: true
+      disabled: true
     nfs-retain:
-      mountOptions:
-        - vers=4.1
-      parameters:
-        protocol: nfs
-      reclaimPolicy: Retain
+      disabled: true
     smb-delete:
       disabled: true
     smb-retain:
