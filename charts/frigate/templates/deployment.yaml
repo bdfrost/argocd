@@ -16,19 +16,14 @@ spec:
       annotations:
         reloader.stakater.com/auto: "true"
     spec:
-      # Runs wherever the USB Coral is. NFD labels the node whose VM can see
-      # it (gpu-operator chart), so moving the Coral to another Proxmox host
-      # moves Frigate. With no Coral attached anywhere, the pod stays Pending.
-      nodeSelector:
-        feature.node.kubernetes.io/google-coral-device: "true"
+      # Detection runs on the NVIDIA GPU; the nvidia.com/gpu limit schedules
+      # the pod onto the node that has it. The USB Coral was dropped: it kept
+      # resetting on its Proxmox host and vanishing from the VM.
+      runtimeClassName: nvidia
       containers:
       - name: {{ .Values.name }}
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
-        # Needed to open the Coral under /dev/bus/usb; it also re-enumerates
-        # with a new ID when Frigate loads its firmware.
-        securityContext:
-          privileged: true
         ports:
         - name: https
           containerPort: {{ .Values.targetPort }}
@@ -70,8 +65,6 @@ spec:
           mountPath: /config
         - name: media
           mountPath: /media/frigate
-        - name: usb
-          mountPath: /dev/bus/usb
         - name: shm
           mountPath: /dev/shm
         - name: cache
@@ -83,9 +76,6 @@ spec:
       - name: media
         persistentVolumeClaim:
           claimName: {{ .Values.name }}-media-pvc
-      - name: usb
-        hostPath:
-          path: /dev/bus/usb
       # Frames for 4 cameras plus birdseye; Frigate's sizing formula comes to
       # well under this.
       - name: shm
