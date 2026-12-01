@@ -20,7 +20,7 @@ spec:
       # and it only works on the node's own network.
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
-      # k8s-n2 already carries Frigate (Coral) and Ollama (GPU), and compiles
+      # k8s-n2 already carries Frigate and Ollama (both on its GPU), and compiles
       # are CPU- and memory-heavy, so prefer another node.
       affinity:
         nodeAffinity:
