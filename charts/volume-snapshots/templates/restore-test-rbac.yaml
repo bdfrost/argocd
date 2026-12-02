@@ -20,9 +20,10 @@ rules:
     verbs: [get, list]
   # Retain-policy aliases of those snapshots, so the clones can live in this
   # namespace (a PVC can only be restored from a snapshot in its own namespace).
+  # watch: kubectl delete --wait watches the object until it's gone.
   - apiGroups: [snapshot.storage.k8s.io]
     resources: [volumesnapshotcontents]
-    verbs: [get, list, create, delete]
+    verbs: [get, list, watch, create, delete]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
@@ -50,7 +51,7 @@ rules:
     verbs: [get, list]
   - apiGroups: [snapshot.storage.k8s.io]
     resources: [volumesnapshots]
-    verbs: [get, list, create, delete]
+    verbs: [get, list, watch, create, delete]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
