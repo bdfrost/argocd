@@ -15,3 +15,51 @@ image:
   # renovate: datasource=docker depName=alpine/k8s
   tag: 1.37.3
   pullPolicy: IfNotPresent
+
+# Nightly restore test + off-NAS copy (files/restore-test.sh): restores each
+# PVC's newest snapshot into a throwaway PVC, checks it mounts and that every
+# SQLite database passes quick_check, then copies it to Proxmox Backup Server
+# (a separate box with its own USB datastore). Fails the job, and so fires
+# KubeJobFailed, if any volume fails. 03:45 local is after the 08:30 UTC
+# snapshots in both CST (02:30) and CDT (03:30).
+restoreTest:
+  schedule: "45 3 * * *"
+  timeZone: America/Chicago
+  # Volumes run one at a time. The first run copies everything; later runs
+  # only read changed files (PBS metadata change detection).
+  perVolumeTimeoutMinutes: 240
+  jobTimeoutHours: 20
+  cloneStorageClass: synology-csi-iscsi-delete
+  pbs:
+    repository: backups@pbs@pbs.frost.haus:ExternalUSB
+    keep: --keep-daily 7 --keep-weekly 4 --keep-monthly 6
+    # SealedSecret in templates/sealedsecret.yaml holding PBS_PASSWORD for
+    # backups@pbs (the same user Proxmox VE backs up with).
+    secretName: pbs-backup
+  workerImage:
+    repository: debian
+    # renovate: datasource=docker depName=debian versioning=loose
+    tag: trixie-20261123-slim
+  # Still restore-tested nightly, but not copied: data that rebuilds itself
+  # (metrics, logs, models, geocoder index, caches) or rolls over on its own
+  # (Frigate recordings).
+  skipCopy:
+    - kube-prometheus-stack/prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0
+    - loki/storage-loki-0
+    - ollama/ollama
+    - photon/photon-data-pvc
+    - immich/immich-machine-learning
+    - tracearr/tracearr-image-cache
+    - frigate/frigate-media-pvc
+  # pxar exclude patterns per PVC, relative to the volume root.
+  exclude:
+    # Thumbnails, preview frames, logs and downloads that Plex regenerates;
+    # Metadata (posters, art) and the databases are kept.
+    plex/plex-config-pvc-v5:
+      - /Library/Application Support/Plex Media Server/Cache
+      - /Library/Application Support/Plex Media Server/Media
+      - /Library/Application Support/Plex Media Server/Logs
+      - /Library/Application Support/Plex Media Server/Crash Reports
+      - /Library/Application Support/Plex Media Server/Diagnostics
+      - /Library/Application Support/Plex Media Server/Codecs
+      - /Library/Application Support/Plex Media Server/Updates

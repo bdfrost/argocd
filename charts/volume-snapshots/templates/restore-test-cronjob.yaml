@@ -1,0 +1,69 @@
+{{- $rt := .Values.restoreTest }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: restore-test
+spec:
+  schedule: {{ $rt.schedule | quote }}
+  timeZone: {{ $rt.timeZone }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: {{ mul $rt.jobTimeoutHours 3600 }}
+      # Keep a failed run until shortly before the next one, so KubeJobFailed
+      # stays up for the day and clears once a run passes.
+      ttlSecondsAfterFinished: 79200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: restore-test-controller
+          annotations:
+            checksum/config: {{ include (print $.Template.BasePath "/restore-test-configmap.yaml") . | sha256sum }}
+        spec:
+          serviceAccountName: restore-test
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: controller
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: [/bin/bash, /config/restore-test.sh]
+              env:
+                - name: NS
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: PREFIX
+                  value: {{ .Values.storageClassPrefix | quote }}
+                - name: SNAPSHOT_CLASS
+                  value: {{ .Values.snapshotClassName | quote }}
+                - name: CLONE_STORAGE_CLASS
+                  value: {{ $rt.cloneStorageClass | quote }}
+                - name: PER_VOLUME_TIMEOUT
+                  value: {{ mul $rt.perVolumeTimeoutMinutes 60 | quote }}
+                - name: WORKER_IMAGE
+                  value: "{{ $rt.workerImage.repository }}:{{ $rt.workerImage.tag }}"
+                - name: PBS_REPOSITORY
+                  value: {{ $rt.pbs.repository | quote }}
+                - name: PBS_KEEP
+                  value: {{ $rt.pbs.keep | quote }}
+                - name: PBS_SECRET
+                  value: {{ $rt.pbs.secretName | quote }}
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+          volumes:
+            - name: config
+              configMap:
+                name: restore-test-config
