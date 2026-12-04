@@ -23,6 +23,7 @@ log "restored $SOURCE from $SNAPSHOT: $(du -sh -x /restore | cut -f1) used"
 
 fail=0
 checked=0
+skipped=0
 # Opening a database replays its WAL into the clone, which is fine: the clone
 # is thrown away afterwards.
 while IFS= read -r -d '' f; do
@@ -31,12 +32,17 @@ while IFS= read -r -d '' f; do
   result=$(sqlite3 "$f" 'PRAGMA quick_check;' 2>&1 | head -1) || true
   if [[ $result == ok ]]; then
     log "ok   ${f#/restore}"
+  elif [[ $result == *"unknown tokenizer"* ]]; then
+    # Plex's databases need its own FTS tokenizer, which stock sqlite3 lacks,
+    # so the schema can't even be parsed. Not a corruption signal.
+    log "SKIP ${f#/restore}: needs an app-specific SQLite build ($result)"
+    skipped=$((skipped + 1))
   else
     log "FAIL ${f#/restore}: $result"
     fail=1
   fi
 done < <(find /restore -xdev -type f \( -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' \) -size +0 -print0)
-log "$checked SQLite databases checked"
+log "$checked SQLite databases checked, $skipped skipped"
 
 if [[ $COPY != true ]]; then
   log "copy skipped (restoreTest.skipCopy)"

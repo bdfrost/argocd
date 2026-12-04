@@ -51,13 +51,21 @@ while IFS=$'\t' read -r -u 3 ns pvc pv; do
   node=$(awk -F'\t' -v v="$pv" '$1==v {print $2}' <<<"$attached" | head -1)
   copy=$(jq -r --arg k "$key" 'if (.skipCopy | index($k)) then "false" else "true" end' /config/restore-test.json)
   excludes=$(jq -r --arg k "$key" '.exclude[$k] // [] | join("\n")' /config/restore-test.json)
-  log "=== $key: $snap (${size} bytes, live on ${node:-no node}, copy=$copy)"
+  # PBS puts the backup id in a task-log filename with each "-" escaped to
+  # "\x2d", so long, dash-heavy ids hit ENAMETOOLONG. Shorten only those, so
+  # ids that already have backups keep their group.
+  id="k8s-$ns-$pvc"
+  dashes=${id//[^-]/}
+  if ((${#id} + 3 * ${#dashes} > 120)); then
+    id="${id:0:40}-$(printf %s "$id" | sha256sum | cut -c1-8)"
+  fi
+  log "=== $key: $snap (${size} bytes, live on ${node:-no node}, copy=$copy, id=$id)"
 
   # A restored btrfs clone has the same fsid as its source; mounting both on
   # one node confuses btrfs, so keep the worker off the source's node.
   jq -n --arg ns "$NS" --arg item "$item" --arg handle "$handle" --arg size "$size" \
     --arg node "$node" --arg key "$key" --arg snap "$snap" --arg copy "$copy" \
-    --arg excludes "$excludes" --arg id "k8s-$ns-$pvc" --arg image "$WORKER_IMAGE" \
+    --arg excludes "$excludes" --arg id "$id" --arg image "$WORKER_IMAGE" \
     --arg sc "$CLONE_STORAGE_CLASS" --arg class "$SNAPSHOT_CLASS" \
     --arg repo "$PBS_REPOSITORY" --arg keep "$PBS_KEEP" --arg secret "$PBS_SECRET" '
     {app: "restore-test", item: $item} as $l
