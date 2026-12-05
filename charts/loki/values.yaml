@@ -124,14 +124,59 @@ alloy:
           forward_to = [loki.write.default.receiver]
         }
 
+        // Kernel log from each node's journal, so storage errors (btrfs checksum
+        // failures, SCSI I/O errors on iSCSI LUNs) are searchable in Loki and
+        // counted for the BtrfsChecksumErrors / NodeDiskIOErrors alerts.
+        // storagePath is not persistent, so after a restart Alloy re-reads up to
+        // max_age of history; keep it short so old errors don't re-alert.
+        loki.source.journal "kernel" {
+          path       = "/var/log/journal"
+          matches    = "_TRANSPORT=kernel"
+          max_age    = "30m"
+          labels     = {job = "node-kernel", node = sys.env("HOSTNAME")}
+          forward_to = [loki.process.kernel.receiver]
+        }
+
+        loki.process "kernel" {
+          stage.match {
+            selector = "{job=\"node-kernel\"} |~ \"BTRFS .*csum failed\""
+            stage.metrics {
+              metric.counter {
+                name        = "btrfs_csum_failed_total"
+                description = "Kernel 'BTRFS ... csum failed' log lines"
+                match_all   = true
+                action      = "inc"
+              }
+            }
+          }
+          stage.match {
+            selector = "{job=\"node-kernel\"} |~ \"I/O error, dev sd\""
+            stage.metrics {
+              metric.counter {
+                name        = "disk_io_error_total"
+                description = "Kernel 'I/O error, dev sdX' log lines"
+                match_all   = true
+                action      = "inc"
+              }
+            }
+          }
+          forward_to = [loki.write.default.receiver]
+        }
+
         loki.write "default" {
           endpoint {
             url = "http://loki-gateway.loki.svc.cluster.local/loki/api/v1/push"
           }
         }
+    # /var/log/journal for loki.source.journal "kernel".
+    mounts:
+      varlog: true
     resources:
       requests:
         cpu: 50m
         memory: 128Mi
       limits:
         memory: 512Mi
+  # Scrape Alloy so the kernel-log counters reach Prometheus.
+  serviceMonitor:
+    enabled: true

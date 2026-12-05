@@ -25,6 +25,30 @@ spec:
           annotations:
             summary: "PVC {{`{{ $labels.namespace }}`}}/{{`{{ $labels.persistentvolumeclaim }}`}} is over 90% full"
             description: "{{`{{ $labels.namespace }}`}}/{{`{{ $labels.persistentvolumeclaim }}`}} is {{`{{ $value | humanizePercentage }}`}} used. Days-until-full is on https://grafana.frost.haus/d/homelab-storage"
+        # Alloy counts these lines in each node's kernel log (charts/loki). A btrfs checksum
+        # failure means data read back from an iSCSI LUN doesn't match what was written;
+        # in Dec 2026 they showed up in nightly restore-test snapshot copies. The `unless
+        # offset` half catches a counter's first appearance, which increase() can't see.
+        - alert: BtrfsChecksumErrors
+          expr: |
+            sum by (node) (increase(loki_process_custom_btrfs_csum_failed_total[30m])) > 0
+            or
+            sum by (node) (loki_process_custom_btrfs_csum_failed_total unless loki_process_custom_btrfs_csum_failed_total offset 30m) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "btrfs checksum failures on {{`{{ $labels.node }}`}}"
+            description: "The kernel on {{`{{ $labels.node }}`}} logged btrfs checksum failures in the last 30 minutes. Find the device and inode in Loki: {job=\"node-kernel\", node=\"{{`{{ $labels.node }}`}}\"} |= \"csum failed\""
+        - alert: NodeDiskIOErrors
+          expr: |
+            sum by (node) (increase(loki_process_custom_disk_io_error_total[30m])) > 0
+            or
+            sum by (node) (loki_process_custom_disk_io_error_total unless loki_process_custom_disk_io_error_total offset 30m) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "Disk I/O errors on {{`{{ $labels.node }}`}}"
+            description: "The kernel on {{`{{ $labels.node }}`}} logged I/O errors on a disk (usually an iSCSI LUN dropping). Details in Loki: {job=\"node-kernel\", node=\"{{`{{ $labels.node }}`}}\"} |= \"I/O error\""
     - name: homelab.certificates
       rules:
         # cert-manager renews 30 days out, so a cert this close to expiry means renewal is failing.
