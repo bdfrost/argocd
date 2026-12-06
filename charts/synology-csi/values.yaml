@@ -1,59 +1,55 @@
-name: synology-csi
-puid: 1026
-pgid: 100
-synology-csi:
-  images:
-    plugin:
-      # Pin driver image: chart 0.11.4 defaults to its appVersion v1.4.0,
-      # which Synology never published to Docker Hub (tags stop at v1.3.1).
-      # Also note: driver v1.4.0 drops btrfs support, which our iscsi
-      # StorageClasses still use. Do not bump past v1.3.1 until both are
-      # resolved.
-      tag: v1.3.1
-  clientInfoSecret:
-    create: false
-    name: synology-csi
-  storageClasses:
-    iscsi-delete:
-      disabled: false
-      isDefault: true
-      parameters:
-       csi.storage.k8s.io/fstype: btrfs
-       location: /volume4 
-       protocol: iscsi 
-      reclaimPolicy: Delete
-    iscsi-retain:
-      reclaimPolicy: Retain
-      disabled: false
-      isDefault: false
-      parameters:
-       csi.storage.k8s.io/fstype: btrfs  
-       location: /volume4 
-       protocol: iscsi 
-    # NFS classes disabled: the Synology serves NFS only up to v4.0 but these
-    # mounted with vers=4.1, so volumes never mounted (see frigate, 9da16bf).
-    # Use the iscsi classes on /volume4 instead.
-    nfs-delete:
-      disabled: true
-    nfs-retain:
-      disabled: true
-    smb-delete:
-      disabled: true
-    smb-retain:
-      disabled: true
-  volumeSnapshotClasses:
-    delete:
-      ## One of true or false (default):
-      #disabled: false
-      # One of "Retain" or "Delete" (default):
-      deletionPolicy: Delete
-      disabled: false
-      ## One of true or false (default):
-      #isDefault: false
-      ## Note that these parameters cannot get updated once deployed - any subsequent changes get ignored!
-      #parameters:
-      #  description: Kubernetes CSI
-      #  is_locked: "false"
-    retain:
-      deletionPolicy: Retain
-      disabled: false
+images:
+  plugin:
+    # Pin driver image: chart 0.11.4 defaults to its appVersion v1.4.0,
+    # which Synology never published to Docker Hub (tags stop at v1.3.1).
+    # Also note: driver v1.4.0 drops btrfs support, which our iscsi
+    # StorageClasses still use. Do not bump past v1.3.1 until both are
+    # resolved.
+    tag: v1.3.1
+clientInfoSecret:
+  create: false
+  name: synology-csi
+storageClasses:
+  iscsi-delete:
+    disabled: false
+    isDefault: true
+    parameters:
+     csi.storage.k8s.io/fstype: btrfs
+     location: /volume4 
+     protocol: iscsi 
+    reclaimPolicy: Delete
+  iscsi-retain:
+    reclaimPolicy: Retain
+    disabled: false
+    isDefault: false
+    parameters:
+     csi.storage.k8s.io/fstype: btrfs  
+     location: /volume4 
+     protocol: iscsi 
+  # NFS classes disabled: the Synology serves NFS only up to v4.0 but these
+  # mounted with vers=4.1, so volumes never mounted (see frigate, 9da16bf).
+  # Use the iscsi classes on /volume4 instead.
+  nfs-delete:
+    disabled: true
+  nfs-retain:
+    disabled: true
+  smb-delete:
+    disabled: true
+  smb-retain:
+    disabled: true
+volumeSnapshotClasses:
+  delete:
+    ## One of true or false (default):
+    #disabled: false
+    # One of "Retain" or "Delete" (default):
+    deletionPolicy: Delete
+    disabled: false
+    ## One of true or false (default):
+    #isDefault: false
+    ## Note that these parameters cannot get updated once deployed - any subsequent changes get ignored!
+    #parameters:
+    #  description: Kubernetes CSI
+    #  is_locked: "false"
+  retain:
+    deletionPolicy: Retain
+    disabled: false

@@ -1,0 +1,32 @@
+# Rendered with kustomize (Argo runs it with --enable-helm) rather than as a
+# Helm wrapper chart, so the upstream chart can be patched: it has no setting
+# for the node plugin's priorityClassName.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+helmCharts:
+  - name: synology-csi
+    repo: https://christian-schlichtherle.github.io/synology-csi-chart
+    version: 0.11.5
+    releaseName: synology-csi
+    namespace: synology-csi
+    valuesFile: values.yaml
+    # The snapshotter and VolumeSnapshotClasses only render when Helm is told
+    # the snapshot API exists (Argo passes this to plain Helm charts itself).
+    apiVersions:
+      - snapshot.storage.k8s.io/v1
+      - snapshot.storage.k8s.io/v1/VolumeSnapshotClass
+    skipTests: true
+resources:
+  - sealedsecret.yaml
+patches:
+  # Kubelet graceful node shutdown stops critical pods last, after the other
+  # pods' volumes are unmounted. Without this the CSI node plugin can die first,
+  # leaving btrfs mounted on LUNs that open-iscsi then logs out of (Dec 2026:
+  # btrfs errors and VMs hanging minutes to hours at power-off).
+  - target:
+      kind: DaemonSet
+      name: synology-csi-node
+    patch: |-
+      - op: add
+        path: /spec/template/spec/priorityClassName
+        value: system-node-critical
