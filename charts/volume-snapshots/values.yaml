@@ -28,6 +28,9 @@ restoreTest:
   # Volumes run one at a time. The first run copies everything; later runs
   # only read changed files (PBS metadata change detection).
   perVolumeTimeoutMinutes: 240
+  # A worker still not running after this means its restored volume didn't
+  # mount (an unmountable snapshot); fail it instead of waiting the full timeout.
+  perVolumeStartTimeoutMinutes: 20
   jobTimeoutHours: 20
   cloneStorageClass: synology-csi-iscsi-delete
   pbs:

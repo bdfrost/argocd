@@ -46,6 +46,8 @@ spec:
                   value: {{ $rt.cloneStorageClass | quote }}
                 - name: PER_VOLUME_TIMEOUT
                   value: {{ mul $rt.perVolumeTimeoutMinutes 60 | quote }}
+                - name: START_TIMEOUT
+                  value: {{ mul $rt.perVolumeStartTimeoutMinutes 60 | quote }}
                 - name: WORKER_IMAGE
                   value: "{{ $rt.workerImage.repository }}:{{ $rt.workerImage.tag }}"
                 - name: PBS_REPOSITORY

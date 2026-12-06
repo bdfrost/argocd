@@ -112,10 +112,17 @@ while IFS=$'\t' read -r -u 3 ns pvc pv; do
     ]}' | kubectl apply -f - >/dev/null || { log "FAIL $key: could not create restore objects"; failed+=("$key"); cleanup "restore-test/item=$item"; continue; }
 
   deadline=$((SECONDS + PER_VOLUME_TIMEOUT))
+  # A clone whose filesystem won't mount leaves the pod Pending (stuck in
+  # ContainerCreating) until the deadline; give up on it much sooner.
+  start_deadline=$((SECONDS + START_TIMEOUT))
   phase=""
   while ((SECONDS < deadline)); do
     phase=$(kubectl -n "$NS" get pod "$item" -o jsonpath='{.status.phase}' 2>/dev/null)
     [[ $phase == Succeeded || $phase == Failed ]] && break
+    if [[ $phase != Running ]] && ((SECONDS > start_deadline)); then
+      log "$key: worker not running after $((START_TIMEOUT / 60)) min, giving up (restored volume didn't mount?)"
+      break
+    fi
     sleep 10
   done
   kubectl -n "$NS" logs "$item" 2>/dev/null | sed 's/^/  | /'
