@@ -2,10 +2,30 @@
 # The sync CronJob finds their namespaces itself, so new apps need no edits here.
 storageClassPrefix: synology-csi-iscsi
 snapshotClassName: synology-csi-delete
-# snapscheduler runs in UTC: 08:30 UTC is 02:30 CST / 03:30 CDT, clear of the
-# 01:00 backup window.
+# UTC: 08:30 UTC is 02:30 CST / 03:30 CDT, clear of the 01:00 backup window.
 schedule: "30 8 * * *"
 maxCount: 7
+# The nightly-snapshot CronJob (files/nightly-snapshot.sh) freezes each
+# volume's filesystem while the NAS snapshots it. Unfrozen LUN snapshots of
+# busy volumes are often corrupt (Dec 2026: 4 of 10 plain vs 0 of 10 frozen).
+nightly:
+  csiNamespace: synology-csi
+  # Volumes snapshotted at once. Each one's writes pause for SETTLE plus the
+  # snapshot time (about 1-2 min).
+  parallel: 3
+  # Tested with 30s between freeze and snapshot; don't shorten without re-testing.
+  settleSeconds: 30
+  # Thaws a volume on the node by itself if the job dies while it's frozen.
+  # Must exceed settleSeconds + snapshotTimeoutSeconds.
+  watchdogSeconds: 600
+  snapshotTimeoutSeconds: 480
+  jobTimeoutHours: 4
+  # Snapshotted without freezing: busy writers where a pause costs more than a
+  # crash-consistent snapshot (all are in restoreTest.skipCopy anyway).
+  noFreeze:
+    - kube-prometheus-stack/prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0
+    - loki/storage-loki-0
+    - frigate/frigate-media-pvc
 # The audit fails the sync job (and so fires KubeJobFailed) when a PVC's newest
 # ready snapshot is older than this. Namespaces whose schedule is younger than
 # this are skipped until their first snapshot has had time to run.

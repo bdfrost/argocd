@@ -61,7 +61,7 @@ AutoKuma uses the key (minus `.json`) as the monitor's id, so keys can be added,
 
 ### 7. Snapshots
 
-Nothing to do: any PVC on a `synology-csi-iscsi-*` StorageClass is picked up for nightly snapshots within the hour by `charts/volume-snapshots`, and the nightly `restore-test` job restore-tests it and copies it to PBS off the NAS (restore steps are in its README). Use those StorageClasses for anything worth keeping. If a new PVC holds only regenerable data, add it to `restoreTest.skipCopy` there.
+Nothing to do: any PVC on a `synology-csi-iscsi-*` StorageClass gets a frozen nightly snapshot from `charts/volume-snapshots`, and the nightly `restore-test` job restore-tests it and copies it to PBS off the NAS (restore steps are in its README). Use those StorageClasses for anything worth keeping. If a new PVC holds only regenerable data, add it to `restoreTest.skipCopy` there; if its app can't tolerate a 1-2 minute write pause at 08:30 UTC, add it to `nightly.noFreeze`.
 
 ## Conventions
 

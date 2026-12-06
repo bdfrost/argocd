@@ -4,22 +4,38 @@ Nightly CSI snapshots of the Synology iSCSI PVCs.
 
 - `snapshot-controller` (piraeus chart) owns the VolumeSnapshot CRDs and binds
   VolumeSnapshots to the Synology CSI snapshotter sidecar in `synology-csi`.
-- `snapscheduler` (backube) creates a VolumeSnapshot per PVC on each schedule and
-  expires the oldest past `maxCount`.
-- This chart runs `volume-snapshots-sync`, an hourly CronJob that:
-  1. finds every PVC on a `synology-csi-iscsi-*` StorageClass, cluster-wide;
-  2. applies the `nightly` SnapshotSchedule (from the `snapshotschedule`
-     ConfigMap) into each of those namespaces, so new apps are covered with no
-     edits and schedule changes in `values.yaml` roll out within the hour;
-  3. audits that each PVC has a ready snapshot younger than
-     `maxSnapshotAgeHours`. If not, the job fails and `KubeJobFailed` fires to
-     Slack; its logs list the stale PVCs.
+- `nightly-snapshot` (CronJob, 08:30 UTC, `files/nightly-snapshot.sh`) snapshots
+  every PVC on a `synology-csi-iscsi-*` StorageClass, cluster-wide, so new apps
+  are covered with no edits. For each one it freezes the filesystem on its node
+  (`fsfreeze`, through that node's privileged `synology-csi-node` pod), waits 30s,
+  takes the VolumeSnapshot, thaws, and keeps the newest `maxCount`. A watchdog
+  left on the node thaws the volume by itself if the job dies mid-freeze.
+  Volumes in `nightly.noFreeze` are snapshotted without freezing.
 
-  The `nightly` schedules are created by the job, not by Argo, so they don't
-  show in the Argo app. Each snapshot is a LUN snapshot on the NAS (visible in
-  DSM under Snapshot Replication > LUN).
+  Why freeze: the LUNs ignore SCSI Sync Cache, and in Dec 2026 a quarter of
+  plain LUN snapshots of busy volumes had btrfs checksum failures or wouldn't
+  mount. Frozen snapshots were clean (4 of 10 plain bad vs 0 of 10 frozen,
+  side by side). Turning on Sync Cache (`enableFuaSyncCache`) fixes it too, but
+  makes every fsync take about 1.8 s, so it's not used.
 
-Snapshots are crash-consistent and live on the same NAS volume as the data: they
+  Run it now, or for some volumes only (`ONLY` is a regex on `<ns>/<pvc>`):
+
+  ```sh
+  kubectl -n volume-snapshots create job --from=cronjob/nightly-snapshot snap-manual
+  kubectl -n volume-snapshots create job --from=cronjob/nightly-snapshot snap-radarr --dry-run=client -o json \
+    | jq '.spec.template.spec.containers[0].env += [{"name":"ONLY","value":"^radarr/"}]' \
+    | kubectl create -f -
+  ```
+- `volume-snapshots-sync` (hourly CronJob) audits that each PVC has a ready
+  snapshot younger than `maxSnapshotAgeHours`. If not, the job fails and
+  `KubeJobFailed` fires to Slack; its logs list the stale PVCs. It also removes
+  any leftover `nightly` SnapshotSchedule from snapscheduler, which took the
+  snapshots before (no hooks, so no freezing).
+
+Each snapshot is a LUN snapshot on the NAS (visible in DSM under Snapshot
+Replication > LUN).
+
+Snapshots live on the same NAS volume as the data: they
 cover bad upgrades and deletions, not NAS loss. The nightly restore test below
 covers NAS loss by copying them off the NAS.
 

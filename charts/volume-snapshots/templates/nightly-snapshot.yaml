@@ -1,0 +1,141 @@
+{{- $ns := .Values.nightly }}
+# Nightly snapshots with the filesystem frozen while the NAS takes them; see
+# files/nightly-snapshot.sh for why. Replaces snapscheduler, which can't run
+# anything around a snapshot.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nightly-snapshot
+data:
+  nightly-snapshot.sh: |
+{{ .Files.Get "files/nightly-snapshot.sh" | indent 4 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nightly-snapshot
+spec:
+  schedule: {{ .Values.schedule | quote }}
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: {{ mul $ns.jobTimeoutHours 3600 }}
+      # Keep a failed run until shortly before the next one, so KubeJobFailed
+      # stays up for the day and clears once a run passes.
+      ttlSecondsAfterFinished: 79200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: nightly-snapshot
+          annotations:
+            checksum/config: {{ .Files.Get "files/nightly-snapshot.sh" | sha256sum }}
+        spec:
+          serviceAccountName: nightly-snapshot
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: snapshot
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: [/bin/bash, /config/nightly-snapshot.sh]
+              env:
+                - name: PREFIX
+                  value: {{ .Values.storageClassPrefix | quote }}
+                - name: SNAPSHOT_CLASS
+                  value: {{ .Values.snapshotClassName | quote }}
+                - name: MAX_COUNT
+                  value: {{ .Values.maxCount | quote }}
+                - name: CSI_NAMESPACE
+                  value: {{ $ns.csiNamespace | quote }}
+                - name: PARALLEL
+                  value: {{ $ns.parallel | quote }}
+                - name: SETTLE
+                  value: {{ $ns.settleSeconds | quote }}
+                - name: WATCHDOG
+                  value: {{ $ns.watchdogSeconds | quote }}
+                - name: SNAPSHOT_TIMEOUT
+                  value: {{ $ns.snapshotTimeoutSeconds | quote }}
+                - name: NO_FREEZE
+                  value: {{ join " " $ns.noFreeze | quote }}
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+          volumes:
+            - name: config
+              configMap:
+                name: nightly-snapshot
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nightly-snapshot
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: nightly-snapshot
+rules:
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    verbs: [get, list]
+  - apiGroups: [storage.k8s.io]
+    resources: [volumeattachments]
+    verbs: [get, list]
+  - apiGroups: [snapshot.storage.k8s.io]
+    resources: [volumesnapshots]
+    verbs: [get, list, create, patch, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: nightly-snapshot
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: nightly-snapshot
+subjects:
+  - kind: ServiceAccount
+    name: nightly-snapshot
+    namespace: {{ .Release.Namespace }}
+---
+# fsfreeze runs through each node's synology-csi-node pod (privileged, host at
+# /host), so this exec right amounts to root on the nodes. It's scoped to that
+# namespace only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nightly-snapshot-freeze
+  namespace: {{ $ns.csiNamespace }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nightly-snapshot-freeze
+  namespace: {{ $ns.csiNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nightly-snapshot-freeze
+subjects:
+  - kind: ServiceAccount
+    name: nightly-snapshot
+    namespace: {{ .Release.Namespace }}

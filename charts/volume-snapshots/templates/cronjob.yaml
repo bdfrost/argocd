@@ -17,8 +17,6 @@ spec:
         metadata:
           labels:
             app.kubernetes.io/name: volume-snapshots-sync
-          annotations:
-            checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
         spec:
           serviceAccountName: volume-snapshots-sync
           restartPolicy: Never
@@ -47,24 +45,26 @@ spec:
                     .items[] | select((.spec.storageClassName // "") | startswith($p))
                     | [.metadata.namespace, .metadata.name, (.metadata.creationTimestamp | fromdateiso8601)] | @tsv')
 
-                  echo "=== ensuring SnapshotSchedule in each namespace ==="
-                  for ns in $(cut -f1 <<<"$pvcs" | sort -u); do
-                    kubectl -n "$ns" apply -f /config/snapshotschedule.yaml
-                  done
+                  # Snapshots now come from the nightly-snapshot CronJob (frozen).
+                  # Remove the old snapscheduler schedules so they don't also take
+                  # unfrozen ones. Their existing snapshots are kept and pruned by
+                  # nightly-snapshot.
+                  echo "=== removing legacy snapscheduler schedules ==="
+                  kubectl get snapshotschedule -A -o json | jq -r '
+                    .items[] | select(.metadata.name == "nightly") | .metadata.namespace' |
+                    while read -r ns; do
+                      kubectl -n "$ns" delete snapshotschedule nightly
+                    done
 
                   echo "=== auditing snapshot freshness ==="
-                  schedules=$(kubectl get snapshotschedule -A -o json | jq -r '
-                    .items[] | select(.metadata.name == "nightly")
-                    | [.metadata.namespace, (.metadata.creationTimestamp | fromdateiso8601)] | @tsv')
                   snaps=$(kubectl get volumesnapshot -A -o json | jq -r '
                     .items[] | select(.status.readyToUse == true)
                     | [.metadata.namespace, .spec.source.persistentVolumeClaimName, (.status.creationTime | fromdateiso8601)] | @tsv')
 
                   stale=0 checked=0
                   while IFS=$'\t' read -r ns pvc created; do
-                    sched=$(awk -F'\t' -v n="$ns" '$1==n {print $2}' <<<"$schedules")
-                    # Too new to have had a scheduled run yet
-                    if (( now - created < MAX_AGE )) || (( now - ${sched:-$now} < MAX_AGE )); then
+                    # Too new to have had a nightly run yet
+                    if (( now - created < MAX_AGE )); then
                       continue
                     fi
                     checked=$((checked + 1))
@@ -82,10 +82,3 @@ spec:
                   memory: 64Mi
                 limits:
                   memory: 256Mi
-              volumeMounts:
-                - name: config
-                  mountPath: /config
-          volumes:
-            - name: config
-              configMap:
-                name: snapshotschedule
