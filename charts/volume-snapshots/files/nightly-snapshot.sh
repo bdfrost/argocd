@@ -127,9 +127,13 @@ export -f snapshot_one
 
 log "$(wc -l <<<"$work") PVCs, $PARALLEL at a time, stamp $STAMP"
 [[ -z $work ]] && { log "nothing to do"; exit 0; }
-tr '\t' ' ' <<<"$work" | xargs -P "$PARALLEL" -L 1 bash -c 'snapshot_one "$@"' _
+# Five whitespace-free fields per PVC; -n 5 rather than -L 1 because the
+# image's xargs is BusyBox.
+tr '\t' ' ' <<<"$work" | xargs -P "$PARALLEL" -n 5 bash -c 'snapshot_one "$@"' _
 
+total=$(wc -l <<<"$work")
 ok=$(grep -l ok "$RESULTS"/* 2>/dev/null | wc -l)
 failed=$(grep -l fail "$RESULTS"/* 2>/dev/null | xargs -r -n1 basename)
-log "done: $ok ok, $(wc -w <<<"$failed") failed ${failed:+($failed)}"
-[[ -z $failed ]]
+log "done: $ok of $total ok${failed:+, failed: $failed}"
+# Also fails if some PVC never reported (e.g. snapshot_one didn't run).
+(( ok == total ))
