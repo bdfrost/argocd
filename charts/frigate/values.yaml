@@ -6,7 +6,7 @@ image:
   repository: ghcr.io/blakeblackshear/frigate
   # The -tensorrt variant carries the CUDA/TensorRT runtime for the ONNX
   # detector on the RTX 2070 Super and NVDEC decoding (hwaccel preset-nvidia).
-  tag: "0.18.3-tensorrt"
+  tag: "0.18.4-tensorrt"
   pullPolicy: IfNotPresent
 
 # go2rtc's RTSP restream (8554) and WebRTC (8555) for Home Assistant and
