@@ -23,12 +23,24 @@ ollama:
       # enough that the cgroup OOM-kills ollama before the node runs out.
       memory: "10Gi"
   extraEnv:
-    # One model resident at a time, unloaded soon after use, so two models
-    # (e.g. Frigate's vision model plus a chat model) can't stack in RAM.
+    # One model resident at a time, so two models (e.g. Frigate's vision
+    # model plus a chat model) can't stack in RAM.
     - name: OLLAMA_MAX_LOADED_MODELS
       value: "1"
+    # Keep Frigate's model loaded between bursts of reviews; at 2m it unloaded
+    # in quiet gaps and the next review paid for a reload. MAX_LOADED_MODELS=1
+    # already stops models stacking, and once the model is fully on the GPU
+    # it holds little host RAM while idle.
     - name: OLLAMA_KEEP_ALIVE
-      value: "2m"
+      value: "30m"
+    # Store the KV cache at q8_0 (needs flash attention) to halve it. At f16
+    # qwen3-vl:4b with num_ctx 16384 took 6.1 GB and spilled 12% onto the CPU
+    # of the 8 GB RTX 2070 it shares with Frigate; requests took 30-60+ s and
+    # over half hit the 60 s proxy timeout (2026-12-06).
+    - name: OLLAMA_FLASH_ATTENTION
+      value: "1"
+    - name: OLLAMA_KV_CACHE_TYPE
+      value: "q8_0"
     # Turn off llama-server's host-RAM prompt cache. Its default 8192 MiB cap
     # plus the runner overflows the 10Gi limit: each Frigate review saves a
     # ~1.2 GiB prompt state, and ollama was OOMKilled 42 times in under three
