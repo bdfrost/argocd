@@ -37,6 +37,11 @@ ollama:
     # qwen3-vl:4b with num_ctx 16384 took 6.1 GB and spilled 12% onto the CPU
     # of the 8 GB RTX 2070 it shares with Frigate; requests took 30-60+ s and
     # over half hit the 60 s proxy timeout (2026-12-06).
+    # Default context for clients that don't set num_ctx (HA's ollama_vision),
+    # matching Frigate's 16384. Ollama reloads a model whenever num_ctx changes,
+    # so a different default made the two clients swap qwen3-vl back and forth.
+    - name: OLLAMA_CONTEXT_LENGTH
+      value: "16384"
     - name: OLLAMA_FLASH_ATTENTION
       value: "1"
     - name: OLLAMA_KV_CACHE_TYPE
