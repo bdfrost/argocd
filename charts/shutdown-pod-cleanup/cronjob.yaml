@@ -1,0 +1,44 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: shutdown-pod-cleanup
+  labels:
+    app.kubernetes.io/name: shutdown-pod-cleanup
+spec:
+  # Hourly, so a node reboot's leftovers are gone within the hour.
+  schedule: "41 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: shutdown-pod-cleanup
+        spec:
+          serviceAccountName: shutdown-pod-cleanup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: cleanup
+              # renovate: datasource=docker depName=alpine/k8s
+              image: alpine/k8s:1.37.3
+              imagePullPolicy: IfNotPresent
+              command: [/bin/bash, /scripts/cleanup.sh]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+          volumes:
+            - name: scripts
+              configMap:
+                name: shutdown-pod-cleanup
