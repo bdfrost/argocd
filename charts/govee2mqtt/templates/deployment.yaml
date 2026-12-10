@@ -21,6 +21,17 @@ spec:
       # the LAN.
       hostNetwork: true
       dnsPolicy: ClusterFirstWithHostNet
+      # Home Assistant also runs on the host network, and its Govee custom
+      # integration binds the same LAN API port (UDP 4002). Keep the two pods
+      # on different nodes or govee2mqtt cannot start.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            namespaceSelector: {}
+            labelSelector:
+              matchLabels:
+                app: home-assistant
       # The image runs as govee (uid/gid 1000) and keeps its cache database
       # in /data, so the volume must be group-writable for it.
       securityContext:
