@@ -1,0 +1,82 @@
+# Weekly right-sizing report: KRR compares every container's requests and limits with
+# its last 7 days in Prometheus, then report.py posts only the gaps worth fixing to
+# #homelab. Urgent cases (OOM kills, RSS near a limit, a node's memory fully requested)
+# alert from the homelab.resources rules in charts/kube-prometheus-stack instead.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: krr
+  labels:
+    app.kubernetes.io/name: krr
+spec:
+  # Mondays 08:15 CT, clear of the nightly snapshot and restore-test windows.
+  schedule: "15 8 * * 1"
+  timeZone: America/Chicago
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: krr
+        spec:
+          serviceAccountName: krr
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: krr
+              # renovate: datasource=docker depName=robustadev/krr
+              image: robustadev/krr:v1.31.3
+              imagePullPolicy: IfNotPresent
+              # Prometheus keeps 10 days, so 7 days (168h) of history is the most that's
+              # reliably there.
+              command:
+                - /bin/sh
+                - -c
+                - >-
+                  set -e;
+                  python krr.py simple
+                  --prometheus-url http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
+                  --history_duration 168
+                  --use_oomkill_data
+                  --formatter json --fileoutput /tmp/krr.json --quiet;
+                  python /scripts/report.py /tmp/krr.json
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: SLACK_WEBHOOK_URL
+                  valueFrom:
+                    secretKeyRef:
+                      name: krr-slack
+                      key: webhook_url
+                # Deliberate sizing that KRR's peak-based numbers would always flag
+                # (namespace/container:resource, globs allowed):
+                # - plex, sabnzbd: their memory peaks are page cache, reclaimed before any OOM
+                # - ollama: the 8Gi request reserves room for model loads after the Nov 2026
+                #   k8s-n2 thrashing incident
+                # - photon: OpenSearch serves the index from page cache, which counts as usage
+                - name: IGNORE
+                  value: "plex/*:memory,sabnzbd/*:memory,ollama/*:memory,photon/*:memory"
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  memory: 2Gi
+              volumeMounts:
+                - name: scripts
+                  mountPath: /scripts
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: scripts
+              configMap:
+                name: krr-report
+            - name: tmp
+              emptyDir: {}

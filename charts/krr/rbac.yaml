@@ -1,0 +1,38 @@
+# Read-only access to the workloads KRR scans (from upstream's docs/krr-in-cluster).
+# Argo Rollouts, OpenShift DeploymentConfigs and Strimzi aren't installed, so their
+# API groups are left out; KRR skips kinds it can't list.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: krr
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: krr
+rules:
+  - apiGroups: [""]
+    resources: [namespaces, nodes, pods, replicationcontrollers]
+    verbs: [get, list, watch]
+  - apiGroups: [apps]
+    resources: [daemonsets, deployments, replicasets, statefulsets]
+    verbs: [get, list, watch]
+  - apiGroups: [batch]
+    resources: [cronjobs, jobs]
+    verbs: [get, list, watch]
+  - apiGroups: [autoscaling]
+    resources: [horizontalpodautoscalers]
+    verbs: [get, list, watch]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: krr
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: krr
+subjects:
+  - kind: ServiceAccount
+    name: krr
+    namespace: krr
