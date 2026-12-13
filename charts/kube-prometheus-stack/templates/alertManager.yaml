@@ -1,7 +1,7 @@
 {{- /*
 Two Slack channels, each with its own incoming webhook (keys in alertmanager-secrets):
-  #alerts  - pages: something is broken and needs a person. Mentions the owner so it
-             notifies whatever the channel's notification setting is.
+  #alerts  - pages: something is broken and needs a person. @channel on firing so
+             it notifies whatever the channel's notification setting is.
   #homelab - everything else, to read later.
 Each alertname/namespace/node/monitor gets its own message (the old single route grouped
 everything into one blob that re-posted every few minutes).
@@ -70,8 +70,9 @@ spec:
         key: slack_alerts_url
       sendResolved: true
       title: {{ include "homelab.slackTitle" . | quote }}
-      # <@...> is the owner's Slack user id, so firing pages notify them directly
-      text: {{ printf "{{ if eq .Status \"firing\" }}<@UKCQYM9H6> {{ end }}%s" (include "homelab.slackText" .) | quote }}
+      # @channel on firing pages notifies everyone in #alerts (the owner uses two Slack
+      # accounts there), whatever their per-channel notification setting
+      text: {{ printf "{{ if eq .Status \"firing\" }}<!channel> {{ end }}%s" (include "homelab.slackText" .) | quote }}
   - name: homelab
     slackConfigs:
     - apiURL:
