@@ -74,3 +74,47 @@ spec:
           annotations:
             summary: "Certificate {{`{{ $labels.namespace }}`}}/{{`{{ $labels.name }}`}} expires in under 14 days"
             description: "cert-manager should have renewed it at 30 days. Check the Certificate and its Order/Challenge (Cloudflare DNS01). https://grafana.frost.haus/d/homelab-delivery"
+    - name: homelab.resources
+      rules:
+        # RSS, not working set: working set includes page cache, which the kernel reclaims
+        # before it OOM-kills, so Plex or sabnzbd near their limit is normal. RSS near the
+        # limit means the next spike gets the container killed (Frigate, Dec 2026).
+        - alert: ContainerMemoryNearLimit
+          expr: |
+            max by (namespace, pod, container) (container_memory_rss{container!="", container!="POD"})
+            /
+            max by (namespace, pod, container) (kube_pod_container_resource_limits{resource="memory"})
+            > 0.85
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{`{{ $labels.namespace }}`}}/{{`{{ $labels.container }}`}} is using {{`{{ $value | humanizePercentage }}`}} of its memory limit"
+            description: "RSS of {{`{{ $labels.namespace }}`}}/{{`{{ $labels.pod }}`}} ({{`{{ $labels.container }}`}}) has been above 85% of its memory limit for 15 minutes. Raise the limit in charts/{{`{{ $labels.namespace }}`}} or find the leak."
+        - alert: ContainerOOMKilled
+          expr: |
+            (max by (namespace, pod, container) (increase(kube_pod_container_status_restarts_total[15m])) > 0)
+            and on (namespace, pod, container)
+            (max by (namespace, pod, container) (kube_pod_container_status_last_terminated_reason{reason="OOMKilled"}) == 1)
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{`{{ $labels.namespace }}`}}/{{`{{ $labels.container }}`}} was OOM-killed"
+            description: "{{`{{ $labels.namespace }}`}}/{{`{{ $labels.pod }}`}} ({{`{{ $labels.container }}`}}) hit its memory limit and was killed in the last 15 minutes."
+        # Requests are what the scheduler packs by; past ~95% a pod that restarts with a
+        # bigger request, or a pinned one, can't come back on this node (k8s-n3, Dec 2026).
+        - alert: NodeMemoryRequestsFull
+          expr: |
+            sum by (node) (
+              kube_pod_container_resource_requests{resource="memory"}
+              * on (namespace, pod) group_left() max by (namespace, pod) (kube_pod_status_phase{phase=~"Pending|Running"})
+            )
+            /
+            max by (node) (kube_node_status_allocatable{resource="memory"})
+            > 0.95
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{`{{ $labels.node }}`}} has {{`{{ $value | humanizePercentage }}`}} of its memory requested"
+            description: "Pods on {{`{{ $labels.node }}`}} request {{`{{ $value | humanizePercentage }}`}} of its allocatable memory, so new or restarted pods may not fit. Check the weekly KRR report in #homelab for over-requested pods."
