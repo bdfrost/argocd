@@ -1,3 +1,18 @@
+{{- /*
+Two Slack channels, each with its own incoming webhook (keys in alertmanager-secrets):
+  #alerts  - pages: something is broken and needs a person. Mentions the owner so it
+             notifies whatever the channel's notification setting is.
+  #homelab - everything else, to read later.
+Each alertname/namespace/node/monitor gets its own message (the old single route grouped
+everything into one blob that re-posted every few minutes).
+*/ -}}
+{{- define "homelab.slackTitle" -}}
+{{`{{ if eq .Status "firing" }}:rotating_light:{{ else }}:white_check_mark: Resolved:{{ end }} {{ (index .Alerts 0).Annotations.summary }}{{ if gt (len .Alerts) 1 }} ({{ len .Alerts }} alerts){{ end }}`}}
+{{- end -}}
+{{- define "homelab.slackText" -}}
+{{`{{ range .Alerts }}• {{ .Annotations.description }}
+{{ end }}`}}
+{{- end -}}
 apiVersion: monitoring.coreos.com/v1alpha1
 kind: AlertmanagerConfig
 metadata:
@@ -7,7 +22,11 @@ metadata:
     alertmanagerConfig: global
 spec:
   route:
-    receiver: slack
+    receiver: homelab
+    groupBy: [alertname, namespace, node, monitor_name]
+    groupWait: 30s
+    groupInterval: 5m
+    repeatInterval: 24h
     routes:
     # Watchdog always fires (dead-man's switch) and InfoInhibitor only feeds inhibition;
     # without this they'd post to Slack every repeat_interval forever
@@ -16,37 +35,48 @@ spec:
       - name: alertname
         matchType: "=~"
         value: "Watchdog|InfoInhibitor"
+    # Pages. Every critical (rare: control plane, etcd, disks nearly full, RAID), plus the
+    # warnings that mean a service is actually down or data is at risk. Chosen from the
+    # Dec 3-13 2026 history: these fired about once a day in total, all real.
+    # KubeJobFailed (restore-test) and KubePodNotReady stay in #homelab: they were the
+    # noisiest and either duplicate these or aren't urgent.
+    - receiver: alerts
+      repeatInterval: 4h
+      matchers:
+      - name: severity
+        value: critical
+    - receiver: alerts
+      repeatInterval: 4h
+      matchers:
+      - name: alertname
+        matchType: "=~"
+        value: "ServiceDown|KubePodCrashLooping|KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch|KubeNodeNotReady|BtrfsChecksumErrors|NodeDiskIOErrors"
+  # A crash-looping pod also trips ReplicasMismatch for its deployment; page once.
+  inhibitRules:
+  - sourceMatch:
+    - name: alertname
+      value: KubePodCrashLooping
+    targetMatch:
+    - name: alertname
+      matchType: "=~"
+      value: "KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch"
+    equal: [namespace]
   receivers:
   - name: "null"
-  - name: slack
+  - name: alerts
     slackConfigs:
-    - channel: '#general'
-      apiURL:
+    - apiURL:
         name: alertmanager-secrets
-        key: slack_api_url
+        key: slack_alerts_url
       sendResolved: true
-      title: "{{`{{ range .Alerts }}`}}{{`{{ .Annotations.summary }}`}}\n{{`{{ end }}`}}"
-      text: "{{`{{ range .Alerts }}`}}{{`{{ .Annotations.description }}`}}\n{{`{{ end }}`}}"
-#   inhibit_rules:
-#   - target_matchers:
-#     - severity =~ warning|info
-#     source_matchers:
-#     - severity = critical
-#     equal:
-#     - namespace
-#     - alertname
-#   - target_matchers:
-#     - severity = info
-#     source_matchers:
-#     - severity = warning
-#     equal:
-#     - namespace
-#     - alertname
-#   - target_matchers:
-#     - severity = info
-#     source_matchers:
-#     - alertname = InfoInhibitor
-#     equal:
-#     - namespace
-#   - target_matchers:
-#       - alertname = InfoInhibitor
+      title: {{ include "homelab.slackTitle" . | quote }}
+      # <@...> is the owner's Slack user id, so firing pages notify them directly
+      text: {{ printf "{{ if eq .Status \"firing\" }}<@UKCQYM9H6> {{ end }}%s" (include "homelab.slackText" .) | quote }}
+  - name: homelab
+    slackConfigs:
+    - apiURL:
+        name: alertmanager-secrets
+        key: slack_homelab_url
+      sendResolved: true
+      title: {{ include "homelab.slackTitle" . | quote }}
+      text: {{ include "homelab.slackText" . | quote }}

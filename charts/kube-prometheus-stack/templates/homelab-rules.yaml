@@ -1,5 +1,5 @@
-# Homelab alerts the kube-prometheus-stack defaults don't cover. They go to Slack #general
-# through the AlertmanagerConfig in alertManager.yaml. The release label is what the
+# Homelab alerts the kube-prometheus-stack defaults don't cover. Routing to Slack (#alerts pages,
+# #homelab the rest) is in alertManager.yaml. The release label is what the
 # operator's ruleSelector matches on.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -49,6 +49,20 @@ spec:
           annotations:
             summary: "Disk I/O errors on {{`{{ $labels.node }}`}}"
             description: "The kernel on {{`{{ $labels.node }}`}} logged I/O errors on a disk (usually an iSCSI LUN dropping). Details in Loki: {job=\"node-kernel\", node=\"{{`{{ $labels.node }}`}}\"} |= \"I/O error\""
+    - name: homelab.services
+      rules:
+        # Uptime Kuma checks every service (and pve1-3, PBS, the NAS, DNS) once a minute and
+        # exposes the result; 0 = down. Kuma posts its own blips to #homelab, this pages only
+        # when a service stays down. 10m rides out the 1-2 minute timeouts during nightly
+        # backups. Kuma watching itself is covered by TargetDown on its scrape.
+        - alert: ServiceDown
+          expr: monitor_status{monitor_name!="Uptime Kuma"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{`{{ $labels.monitor_name }}`}} is down"
+            description: "Uptime Kuma has reported {{`{{ $labels.monitor_name }}`}} down for 10 minutes ({{`{{ $labels.monitor_url }}{{ $labels.monitor_hostname }}`}}). https://uptime-kuma.frost.haus"
     - name: homelab.certificates
       rules:
         # cert-manager renews 30 days out, so a cert this close to expiry means renewal is failing.
