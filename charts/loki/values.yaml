@@ -121,6 +121,18 @@ alloy:
 
         loki.source.kubernetes "pods" {
           targets    = discovery.relabel.pods.output
+          forward_to = [loki.process.redact.receiver]
+        }
+
+        // Mask the password in any scheme://user:password@host URL before it is
+        // stored. go2rtc (inside Frigate) logs full camera RTSP URLs on every
+        // stream timeout, so camera passwords had been piling up in Loki (Dec 2026).
+        // stage.replace swaps only the capture group, so user and host stay readable.
+        loki.process "redact" {
+          stage.replace {
+            expression = "[a-zA-Z][a-zA-Z0-9+.-]*://[^:/@\\s]+:([^@/\\s]+)@"
+            replace    = "****"
+          }
           forward_to = [loki.write.default.receiver]
         }
 
@@ -171,12 +183,14 @@ alloy:
     # /var/log/journal for loki.source.journal "kernel".
     mounts:
       varlog: true
+    # Dec 2026: working set reached 447Mi (190Mi RSS), right up against the old
+    # 512Mi limit, where the kernel starts reclaiming its cache under pressure.
     resources:
       requests:
         cpu: 50m
-        memory: 128Mi
+        memory: 256Mi
       limits:
-        memory: 512Mi
+        memory: 768Mi
   # Scrape Alloy so the kernel-log counters reach Prometheus.
   serviceMonitor:
     enabled: true

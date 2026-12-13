@@ -45,6 +45,30 @@ spec:
             secretKeyRef:
               name: frigate-secrets
               key: PLUS_API_KEY
+        # Camera, go2rtc restream and MQTT passwords. config.yml (on the PVC, edited in
+        # Frigate's UI) refers to them as {FRIGATE_RTSP_PASSWORD} etc. instead of holding
+        # them in plaintext; Frigate fills them in at startup. To rotate one, re-seal it
+        # here; reloader restarts Frigate.
+        - name: FRIGATE_RTSP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frigate-secrets
+              key: FRIGATE_RTSP_PASSWORD
+        - name: FRIGATE_LIVING_ROOM_RTSP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frigate-secrets
+              key: FRIGATE_LIVING_ROOM_RTSP_PASSWORD
+        - name: FRIGATE_RESTREAM_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frigate-secrets
+              key: FRIGATE_RESTREAM_PASSWORD
+        - name: FRIGATE_MQTT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frigate-secrets
+              key: FRIGATE_MQTT_PASSWORD
         # Loading the detector and embedding models takes a while.
         startupProbe:
           httpGet:
