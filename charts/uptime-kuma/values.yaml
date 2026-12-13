@@ -6,7 +6,8 @@ pgid: 100
 uptime-kuma:
   resources:
     requests:
-      memory: 640Mi
+      # 10-day peak 242Mi RSS / 322Mi with page cache (Dec 2026)
+      memory: 384Mi
   image:
     repository: louislam/uptime-kuma
     tag: "2.5.13"

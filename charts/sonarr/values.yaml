@@ -12,4 +12,5 @@ image:
 
 resources:
   requests:
-    memory: 512Mi
+    # 10-day peak 1.8Gi RSS (Dec 2026); 512Mi let it overfill its node
+    memory: 2Gi

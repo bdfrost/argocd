@@ -22,14 +22,16 @@ env:
   # silently skips points it can't geocode in that window.
   UPDATE_STRATEGY: PARALLEL
   UPDATE_INTERVAL: 30d
-  JAVA_PARAMS: -Xmx6g
+  # Dec 2026: the whole container peaked at 1.4Gi RSS (heap included) over 10 days,
+  # so 6g was mostly unused. 4g still leaves headroom for the monthly index swap.
+  JAVA_PARAMS: -Xmx4g
 
 resources:
   requests:
-    cpu: 500m
-    # 6g heap + ~1Gi guaranteed off-heap; page cache bursts toward the
-    # limit. 8Gi didn't fit: no worker had 8Gi unrequested (~6.5-7.5Gi).
-    memory: 7Gi
+    # p95 6m, peak 45m (Dec 2026)
+    cpu: 100m
+    # 4g heap + ~1Gi off-heap; page cache bursts toward the limit.
+    memory: 5Gi
   limits:
     memory: 10Gi
 

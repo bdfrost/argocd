@@ -56,8 +56,9 @@ spec:
           failureThreshold: 5
         resources:
           requests:
-            cpu: 500m
-            memory: 1Gi
+            # Dec 2026: RSS 2.4Gi at peak (3.3Gi with page cache), CPU p95 80m
+            cpu: 250m
+            memory: 2560Mi
           limits:
             memory: 4Gi
         # The whole HAOS /config, restored from its backup: configuration.yaml

@@ -4,6 +4,11 @@ targetPort: 6060
 puid: 1000
 pgid: 1000
 
+# Had no requests, so the scheduler counted it as zero (Dec 2026).
+resources:
+  requests:
+    memory: 256Mi
+
 image:
   repository: ghcr.io/bardesss/arr-mcp
   tag: "2.8.1"

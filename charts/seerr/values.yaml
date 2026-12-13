@@ -4,6 +4,10 @@ targetPort: 80
 
 seerr-chart:
   nameOverride: seerr
+  # Had no requests, so the scheduler counted it as zero (Dec 2026): 10-day peak 300Mi RSS.
+  resources:
+    requests:
+      memory: 384Mi
   image:
     registry: ghcr.io
     repository: seerr-team/seerr

@@ -179,9 +179,10 @@ timescale:
     storageClass: synology-csi-iscsi-delete
 
   resources:
+    # Dec 2026: 10-day peak 127Mi RSS / 520Mi with page cache, CPU p95 7m
     requests:
-      cpu: 500m
-      memory: 1Gi
+      cpu: 100m
+      memory: 512Mi
     limits:
       cpu: "4"
       memory: 4Gi

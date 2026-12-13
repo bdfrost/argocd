@@ -5,7 +5,8 @@ open-webui:
     limits:
       memory: 2Gi
     requests:
-      cpu: "2"
+      # CPU p95 4m, peak 5m (Dec 2026); 2 cores were reserved and idle
+      cpu: 250m
       memory: 1Gi
   ollama:
     enabled: false

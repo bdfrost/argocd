@@ -42,9 +42,11 @@ spec:
           limits:
             memory: 4Gi
             ephemeral-storage: 320Gi
+          # Dec 2026: CPU p95 167m / peak 420m; RSS peak 1.3Gi (3.2Gi with page
+          # cache, which the 4Gi limit still allows)
           requests:
-            cpu: "2"
-            memory: 3584Mi
+            cpu: 500m
+            memory: 2Gi
             ephemeral-storage: 320Gi
       volumes:
         - name: {{ .Values.name }}-config

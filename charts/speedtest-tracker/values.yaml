@@ -4,6 +4,11 @@ targetPort: 80
 puid: 1026
 pgid: 100
 
+# Had no requests, so the scheduler counted it as zero (Dec 2026).
+resources:
+  requests:
+    memory: 256Mi
+
 image:
   repository: lscr.io/linuxserver/speedtest-tracker
   tag: "1.15.3"

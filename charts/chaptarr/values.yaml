@@ -13,4 +13,5 @@ image:
 
 resources:
   requests:
-    memory: 384Mi
+    # 10-day peak 870Mi RSS (Dec 2026)
+    memory: 1Gi

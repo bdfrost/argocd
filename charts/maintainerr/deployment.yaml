@@ -20,11 +20,12 @@ spec:
           runAsUser: 1026
           runAsGroup: 100
         resources:
+          # Dec 2026: idle (p95 0m) but bursts during rule runs, and the 500m
+          # CPU limit throttled 8% of periods; drop the CPU limit.
           requests:
-            cpu: 500m
+            cpu: 50m
             memory: 640Mi
           limits:
-            cpu: 500m
             memory: 1Gi
         # renovate: datasource=docker depName=ghcr.io/maintainerr/maintainerr
         image: ghcr.io/maintainerr/maintainerr:3.34.0

@@ -11,10 +11,11 @@ external-dns:
     - ingress
     - service
   resources:
+    # Working set sat at 49-50Mi against a 50Mi limit (Dec 2026)
     limits:
-      memory: 50Mi
+      memory: 128Mi
     requests:
-      memory: 50Mi
+      memory: 64Mi
       cpu: 10m
   ## ensure RBAC is enabled
   rbac:

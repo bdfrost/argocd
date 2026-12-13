@@ -20,7 +20,9 @@ streamsLoadBalancerIP: 192.168.100.57
 resources:
   requests:
     cpu: "1"
-    memory: 4Gi
+    # Dec 2026: RSS normally 4-5.5Gi but reached 7.8Gi, and it was OOM-killed at the
+    # old 8Gi limit while ffmpeg respawned for a camera that had timed out.
+    memory: 6Gi
   limits:
-    memory: 8Gi
+    memory: 12Gi
     nvidia.com/gpu: 1

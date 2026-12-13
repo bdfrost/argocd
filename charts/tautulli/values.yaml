@@ -6,6 +6,10 @@ pgid: 100
 ingress:
 
 tautulli:
+  # Had no requests, so the scheduler counted it as zero (Dec 2026): 10-day peak 300Mi RSS.
+  resources:
+    requests:
+      memory: 384Mi
   env:
     TZ: "America/Chicago"
   image:

@@ -1,6 +1,11 @@
 replicaCount: 1
 name: gpu-operator  
 gpu-operator:
+  # Had no requests, so the scheduler counted it as zero (Dec 2026): 10-day peak 450Mi RSS.
+  dcgmExporter:
+    resources:
+      requests:
+        memory: 512Mi
   # driver:
   #   usePrecompiled: "true"
   devicePlugin:

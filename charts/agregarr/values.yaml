@@ -2,6 +2,11 @@ replicaCount: 1
 name: agregarr
 targetPort: 7171
 
+# Had no requests, so the scheduler counted it as zero (Dec 2026).
+resources:
+  requests:
+    memory: 256Mi
+
 image:
   repository: agregarr/agregarr
   # renovate: datasource=docker depName=agregarr/agregarr versioning=loose
