@@ -50,6 +50,9 @@ spec:
               env:
                 - name: HOME
                   value: /tmp
+                # report.py re-checks memory findings against RSS here
+                - name: PROMETHEUS_URL
+                  value: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc:9090
                 - name: SLACK_WEBHOOK_URL
                   valueFrom:
                     secretKeyRef:

@@ -6,12 +6,18 @@ matter in this cluster: memory the scheduler can't see (no request, or a request
 well under real use), memory limits that the peak already reaches, and requests
 that reserve far more than is used.
 
+KRR sizes memory from the working set, which includes page cache the kernel drops
+long before an OOM kill (bazarr, grafana and Plex look 2-5x bigger than they are).
+So any "needs more memory" finding is re-checked against the 7-day RSS peak from
+Prometheus, and the RSS figure + 15% is what gets reported.
+
 Usage: python report.py <krr.json>   (posts to $SLACK_WEBHOOK_URL; prints if unset)
 """
 import fnmatch
 import json
 import os
 import sys
+import urllib.parse
 import urllib.request
 
 MI = 1024**2
@@ -32,6 +38,21 @@ def num(v):
     return v if isinstance(v, (int, float)) else None
 
 
+def rss_peak(prom, ns, pods, container):
+    """7-day max RSS for this workload's pods, or None if Prometheus can't say."""
+    if not prom or not pods:
+        return None
+    pod_re = "|".join(sorted({p["name"] for p in pods}))
+    q = (f'max(max_over_time(container_memory_rss{{namespace="{ns}",'
+         f'pod=~"{pod_re}",container="{container}"}}[7d]))')
+    try:
+        res = json.load(urllib.request.urlopen(
+            f"{prom}/api/v1/query?" + urllib.parse.urlencode({"query": q}), timeout=60))
+        return float(res["data"]["result"][0]["value"][1])
+    except (OSError, ValueError, KeyError, IndexError):
+        return None
+
+
 def ignored(rules, ns, container, resource):
     # IGNORE entries look like "plex/*:memory" (namespace/container:resource)
     for rule in rules:
@@ -43,10 +64,11 @@ def ignored(rules, ns, container, resource):
 
 def main(path):
     result = json.load(open(path))
+    prom = os.environ.get("PROMETHEUS_URL")
     rules = [r.strip() for r in os.environ.get("IGNORE", "").split(",") if r.strip()]
     sections = {
         "No memory request (the scheduler counts these as zero)": [],
-        "Memory request too low (peak is well above it)": [],
+        "Memory request too low (RSS peak is well above it)": [],
         "Memory limit too tight (peak is within 15% of it, OOM risk)": [],
         "Memory over-requested": [],
         "CPU over-requested": [],
@@ -63,21 +85,26 @@ def main(path):
         rec_mem = num((rec.get("memory") or {}).get("value"))
         req_mem, lim_mem = num(cur_req.get("memory")), num(cur_lim.get("memory"))
         if rec_mem is not None and not ignored(rules, ns, container, "memory"):
+            # What it really needs: RSS peak + 15%, when that's below KRR's working-set figure
+            need = rec_mem
+            rss = rss_peak(prom, ns, obj.get("pods"), container)
+            if rss is not None:
+                need = min(rec_mem, rss * 1.15)
             if req_mem is None:
-                if rec_mem >= 128 * MI:
+                if need >= 128 * MI:
                     sections["No memory request (the scheduler counts these as zero)"].append(
-                        (rec_mem, f"{name}: peak needs ~{mem(rec_mem)}"))
-            elif rec_mem > req_mem * 1.3 and rec_mem - req_mem > 128 * MI:
-                sections["Memory request too low (peak is well above it)"].append(
-                    (rec_mem - req_mem, f"{name}: {mem(req_mem)} → {mem(rec_mem)}"))
+                        (need, f"{name}: peak needs ~{mem(need)}"))
+            elif need > req_mem * 1.3 and need - req_mem > 128 * MI:
+                sections["Memory request too low (RSS peak is well above it)"].append(
+                    (need - req_mem, f"{name}: {mem(req_mem)} → {mem(need)}"))
             elif req_mem > rec_mem * 2 and req_mem - rec_mem > 256 * MI:
                 reclaim_mem += req_mem - rec_mem
                 sections["Memory over-requested"].append(
                     (req_mem - rec_mem, f"{name}: {mem(req_mem)} → {mem(rec_mem)}"))
-            # KRR's recommendation is already peak + 15%, so above the limit = within 15%
-            if lim_mem is not None and rec_mem > lim_mem:
+            # need is already peak + 15%, so above the limit = within 15% of it
+            if lim_mem is not None and need > lim_mem:
                 sections["Memory limit too tight (peak is within 15% of it, OOM risk)"].append(
-                    (rec_mem - lim_mem, f"{name}: limit {mem(lim_mem)}, needs ~{mem(rec_mem)}"))
+                    (need - lim_mem, f"{name}: limit {mem(lim_mem)}, needs ~{mem(need)}"))
 
         rec_cpu = num((rec.get("cpu") or {}).get("value"))
         req_cpu = num(cur_req.get("cpu"))
