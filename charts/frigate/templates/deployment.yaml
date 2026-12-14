@@ -54,6 +54,13 @@ spec:
             secretKeyRef:
               name: frigate-secrets
               key: FRIGATE_RTSP_PASSWORD
+        # The Tapo D225 doorbell's camera account can only be changed in the Tapo app,
+        # so it has its own password instead of sharing the Reolinks' one.
+        - name: FRIGATE_FRONT_DOOR_RTSP_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: frigate-secrets
+              key: FRIGATE_FRONT_DOOR_RTSP_PASSWORD
         - name: FRIGATE_LIVING_ROOM_RTSP_PASSWORD
           valueFrom:
             secretKeyRef:
