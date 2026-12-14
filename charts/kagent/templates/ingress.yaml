@@ -4,7 +4,6 @@ metadata:
   name: {{ .Values.name }}-ui
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
-    external-dns.alpha.kubernetes.io/host: {{ .Values.name }}-ui.frost.haus
 spec:
   ingressClassName: nginx
   tls:
@@ -31,7 +30,6 @@ spec:
 #   name: {{ .Values.name }}-app
 #   annotations:
 #     cert-manager.io/cluster-issuer: letsencrypt
-#     external-dns.alpha.kubernetes.io/host: {{ .Values.name }}-app.frost.haus
 # spec:
 #   ingressClassName: nginx
 #   tls:
@@ -56,7 +54,6 @@ spec:
 #   name: {{ .Values.name }}-controller
 #   annotations:
 #     cert-manager.io/cluster-issuer: letsencrypt
-#     external-dns.alpha.kubernetes.io/host: {{ .Values.name }}-controller.frost.haus
 # spec:
 #   ingressClassName: nginx
 #   tls:

@@ -5,7 +5,7 @@ metadata:
   name: argocd-server
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
-    external-dns.alpha.kubernetes.io/ingress-hostname-source: defined-hosts-only
+    external-dns.kubernetes.io/ingress-hostname-source: defined-hosts-only
     # nginx.ingress.kubernetes.io/preserve-trailing-slash: "true"
 spec:
   ingressClassName: nginx

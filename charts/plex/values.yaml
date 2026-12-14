@@ -29,7 +29,6 @@ plex-media-server:
     ingressClassName: nginx
     certificateSecret: "plex-plex-media-server-ingress-lets-encrypt"
     annotations:
-      external-dns.alpha.kubernetes.io/host: peppers.frost.haus
       cert-manager.io/cluster-issuer: letsencrypt
     tls:
       - hosts:

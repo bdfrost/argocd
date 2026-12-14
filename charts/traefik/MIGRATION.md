@@ -56,7 +56,7 @@ tracks `HEAD` of `main`.
      backend, live view, clip download), esphome (logs/compile stream),
      zigbee2mqtt, zwave-js-ui, music-assistant
 3. **Move real traffic per batch** (optional, gives per-app rollback): add
-   `external-dns.alpha.kubernetes.io/target: <new-ip>` to a batch's Ingresses.
+   `external-dns.kubernetes.io/target: <new-ip>` to a batch's Ingresses.
    external-dns (upsert-only) rewrites those records; removing the annotation
    sends them back. Cloudflared (argocd, seerr, dawarich) follows DNS. Watch
    Traefik's 5xx/latency on the Homelab / Delivery dashboard for a day per batch.
@@ -65,7 +65,7 @@ tracks `HEAD` of `main`.
       Service's address (or delete the Service),
    2. change this chart's `metallb.io/loadBalancerIPs` to the old address and set
       `publishService.enabled: true`; sync,
-   3. remove the per-app `external-dns.alpha.kubernetes.io/target` annotations,
+   3. remove the per-app `external-dns.kubernetes.io/target` annotations,
    4. verify `kubectl get ing -A -o wide` shows the old address and DNS answers it.
 5. **Rollback** at any point before step 6: revert step 4 (scale ingress-nginx
    back, give it its address back, set this Service back to the second

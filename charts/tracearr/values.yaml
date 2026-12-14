@@ -287,7 +287,6 @@ ingress:
   className: nginx
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
-    external-dns.alpha.kubernetes.io/host: tracearr.frost.haus
     # WebSocket (Socket.io) and SSE require upgrade support + long timeouts
     # (same idiom as uptime-kuma).
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"

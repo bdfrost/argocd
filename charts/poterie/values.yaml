@@ -25,7 +25,6 @@ poterie:
     className: nginx
     annotations:
       cert-manager.io/cluster-issuer: letsencrypt
-      external-dns.alpha.kubernetes.io/host: poterie.frost.haus
     hosts:
       - host: poterie.frost.haus
         paths:

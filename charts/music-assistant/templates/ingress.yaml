@@ -4,7 +4,6 @@ metadata:
   name: {{ .Values.name }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
-    external-dns.alpha.kubernetes.io/host: {{ .Values.name }}.frost.haus
     # The UI and Home Assistant hold a websocket open to the API.
     nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
     nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"

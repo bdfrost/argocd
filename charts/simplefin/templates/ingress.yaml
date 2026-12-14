@@ -4,7 +4,6 @@ metadata:
   name: {{ .Values.name }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
-    external-dns.alpha.kubernetes.io/host: {{ .Values.name }}.frost.haus
     nginx.ingress.kubernetes.io/auth-type: basic
     nginx.ingress.kubernetes.io/auth-secret: {{ .Values.name }}-basic-auth
     nginx.ingress.kubernetes.io/auth-realm: "Frost Finance"

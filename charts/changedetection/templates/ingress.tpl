@@ -5,7 +5,6 @@ metadata:
   name: {{ .Values.name }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
-    external-dns.alpha.kubernetes.io/host: {{ .Values.ingress.hostname }}
 spec:
   ingressClassName: nginx
   tls:

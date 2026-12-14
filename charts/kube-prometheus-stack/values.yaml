@@ -6,7 +6,6 @@ kube-prometheus-stack:
       ingressClassName: nginx
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt
-        external-dns.alpha.kubernetes.io/host: alertmanager.frost.haus
       hosts:
         - alertmanager.frost.haus
       tls:   
@@ -69,7 +68,6 @@ kube-prometheus-stack:
       ingressClassName: nginx
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt
-        external-dns.alpha.kubernetes.io/host: kube-prometheus-stack.frost.haus
       hosts:
         - grafana.frost.haus
       tls:   
@@ -82,7 +80,6 @@ kube-prometheus-stack:
       ingressClassName: nginx
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt
-        external-dns.alpha.kubernetes.io/host: prometheus.frost.haus
       hosts:
         - prometheus.frost.haus
       tls:   
