@@ -8,3 +8,8 @@ ingress-nginx:
     resources:
       requests:
         memory: 320Mi
+    # Pin the address MetalLB happened to hand out, so it cannot move while Traefik runs
+    # alongside on a second address. At the Traefik cutover this pin moves to Traefik.
+    service:
+      annotations:
+        metallb.io/loadBalancerIPs: 192.168.100.50
