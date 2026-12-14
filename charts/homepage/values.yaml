@@ -2,6 +2,11 @@ name: homepage
 targetPort: 3000
 replicaCount: 1
 
+# Had no requests; 7-day RSS peak ~290Mi (weekly KRR report, Dec 14 2026)
+resources:
+  requests:
+    memory: 384Mi
+
 image:
   repository: ghcr.io/gethomepage/homepage
   # renovate: datasource=docker depName=ghcr.io/gethomepage/homepage

@@ -46,7 +46,7 @@ spec:
           # cache, which the 4Gi limit still allows)
           requests:
             cpu: 500m
-            memory: 2Gi
+            memory: 1536Mi
             ephemeral-storage: 320Gi
       volumes:
         - name: {{ .Values.name }}-config

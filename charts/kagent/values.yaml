@@ -34,6 +34,8 @@ kagent:
         storage: 2Gi
         resources:
           requests:
+            # the chart's default 250m CPU sat idle (p95 10m, weekly KRR report, Dec 14 2026)
+            cpu: 25m
             memory: 128Mi
 
   # Embeddings/querydoc container needs the OpenAI key; reuse the existing

@@ -64,8 +64,10 @@ spec:
                 # - ollama: the 8Gi request reserves room for model loads after the Nov 2026
                 #   k8s-n2 thrashing incident
                 # - photon: OpenSearch serves the index from page cache, which counts as usage
+                # - frigate: request (6Gi) sits below its 7.8Gi RSS peak on purpose; the 12Gi
+                #   limit covers the peak and k8s-n2 can't spare the extra reservation
                 - name: IGNORE
-                  value: "plex/*:memory,sabnzbd/*:memory,ollama/*:memory,photon/*:memory"
+                  value: "plex/*:memory,sabnzbd/*:memory,ollama/*:memory,photon/*:memory,frigate/*:memory"
               resources:
                 requests:
                   cpu: 100m

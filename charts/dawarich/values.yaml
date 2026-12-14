@@ -38,8 +38,10 @@ env:
 
 resources:
   requests:
-    cpu: 250m
-    memory: 1Gi
+    # CPU p95 18m, peak 42m (weekly KRR report, Dec 14 2026)
+    cpu: 50m
+    # RSS peak 440Mi (Dec 14 2026: worker memory requests were 92-95% of allocatable, so trimmed to the 10-day RSS peak plus headroom)
+    memory: 640Mi
   limits:
     memory: 4Gi
 

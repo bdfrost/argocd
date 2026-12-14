@@ -20,7 +20,8 @@ spec:
           requests:
             # CPU p95 2m, peak 14m (Dec 2026)
             cpu: 50m
-            memory: 384Mi
+            # RSS peak 140Mi (Dec 14 2026: worker memory requests were 92-95% of allocatable, so trimmed to the 10-day RSS peak plus headroom)
+            memory: 192Mi
           limits:
             memory: 512Mi
         # renovate: datasource=docker depName=ghcr.io/cleanuparr/cleanuparr

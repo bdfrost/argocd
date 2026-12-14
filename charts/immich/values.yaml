@@ -61,7 +61,8 @@ immich:
                     key: password
             resources:
               requests:
-                cpu: 250m
+                # CPU p95 10m (weekly KRR report, Dec 14 2026)
+                cpu: 50m
                 # 7d peak ~1.5Gi
                 memory: 1536Mi
               limits:
@@ -100,9 +101,9 @@ immich:
           main:
             resources:
               requests:
-                cpu: 250m
-                # 7d peak ~200Mi; limit left at 4Gi for big ML backfills
-                memory: 768Mi
+                # CPU p95 10m; RSS peak ~265Mi (weekly KRR report, Dec 14 2026). Limit stays 4Gi for big ML backfills.
+                cpu: 50m
+                memory: 384Mi
               limits:
                 memory: 4Gi
     persistence:

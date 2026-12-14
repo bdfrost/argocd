@@ -18,6 +18,10 @@ spec:
         - name: autokuma
           image: ghcr.io/bigboot/autokuma:2.0.0
           imagePullPolicy: IfNotPresent
+          # Had no requests; 7-day RSS peak ~175Mi (weekly KRR report, Dec 14 2026)
+          resources:
+            requests:
+              memory: 256Mi
           env:
             - name: AUTOKUMA__KUMA__URL
               value: http://uptime-kuma:443

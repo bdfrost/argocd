@@ -10,4 +10,5 @@ image:
 
 resources:
   requests:
-    memory: 256Mi
+    # 7-day RSS peak ~600Mi (weekly KRR report, Dec 14 2026)
+    memory: 768Mi

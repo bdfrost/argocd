@@ -22,8 +22,10 @@ tracearr:
 
   resources:
     requests:
-      cpu: 250m
-      memory: 512Mi
+      # CPU p95 10m (weekly KRR report, Dec 14 2026)
+      cpu: 50m
+      # RSS peak 255Mi (Dec 14 2026: worker memory requests were 92-95% of allocatable, so trimmed to the 10-day RSS peak plus headroom)
+      memory: 320Mi
     limits:
       cpu: "2"
       memory: 1Gi
