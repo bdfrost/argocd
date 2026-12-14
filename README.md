@@ -9,7 +9,7 @@ I use it as a small-scale version of the platform patterns I run at work: an app
 | ArgoCD Applications | ~49, all auto-synced with `prune` and `selfHeal` |
 | Commits | 2,600+ since Dec 2024: about 2,000 by hand, 580+ automated Renovate updates |
 | Secrets in plaintext | 0 (Sealed Secrets) |
-| Manual `kubectl apply` | none |
+| Manual `kubectl apply` | none after bootstrap (MetalLB and ArgoCD itself, see [docs/bootstrap.md](docs/bootstrap.md)) |
 
 Built and maintained by [Brian D. Frost](https://briandfrost.com).
 

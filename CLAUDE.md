@@ -68,7 +68,7 @@ Nothing to do: any PVC on a `synology-csi-iscsi-*` StorageClass gets a frozen ni
 - Pin exact image tags; never use `latest`. Use `pullPolicy: IfNotPresent`.
 - Add a `# renovate: datasource=docker depName=<image>` comment above the tag when Renovate can't infer the image. Add `versioning=loose` for non-semver tags.
 - Comment any non-obvious workaround inline, saying why it exists. Examples in the repo: `ARR_MCP_PORT` being clobbered by service-link env vars; the initContainer that seeds config from a secret.
-- Nothing is applied by hand with `kubectl apply`. Every change goes through git.
+- Nothing is applied by hand with `kubectl apply`. Every change goes through git. The exceptions are the bootstrap components (MetalLB via `helm`, its address pool, ArgoCD's own install), which are documented in `docs/bootstrap.md`. Neither ArgoCD nor Renovate manages them, so record any change to them there.
 - Monitoring: Prometheus reads ServiceMonitors and PodMonitors from every namespace, so a chart's own `serviceMonitor.enabled` is enough (no `release` label). PrometheusRules still need `release: kube-prometheus-stack`.
 - Grafana dashboards are JSON files in `charts/kube-prometheus-stack/dashboards/`; each becomes a ConfigMap in the Homelab folder. Build or edit in Grafana, export the JSON (keep the `uid`), and commit it there. UI edits to provisioned dashboards don't persist.
 - Commit messages use conventional commits: `feat(<app>): add …`, `fix(<app>): …`, `chore(<app>): …`. For new apps, the body is a bullet list of each file group and the reasoning behind it.

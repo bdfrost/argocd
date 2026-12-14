@@ -1,0 +1,24 @@
+# MetalLB address pool and L2 advertisement, applied by hand during bootstrap
+# (see docs/bootstrap.md). Matches the live cluster as of Dec 14 2026, including
+# 192.168.100.20, which was added later with kubectl edit for the NAS syslog
+# service (charts/synology-monitoring/nas-syslog.yaml pins it).
+# ArgoCD does NOT sync docs/: after changing the pool, apply this file by hand.
+apiVersion: metallb.io/v1beta1
+kind: IPAddressPool
+metadata:
+  name: first-pool
+  namespace: metallb-system
+spec:
+  addresses:
+    - 192.168.100.20-192.168.100.20
+    - 192.168.100.50-192.168.100.90
+    - 192.168.100.210-192.168.100.240
+---
+apiVersion: metallb.io/v1beta1
+kind: L2Advertisement
+metadata:
+  name: l2advertisement
+  namespace: metallb-system
+spec:
+  ipAddressPools:
+    - first-pool

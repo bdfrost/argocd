@@ -1,0 +1,84 @@
+# Bootstrap: what's installed outside ArgoCD
+
+Almost everything on the cluster comes from this repo through ArgoCD. Three things
+can't, because they have to exist before ArgoCD can run or be reached. They are
+installed by hand, once, when the cluster is built, and **nothing keeps them up to
+date or reverts drift on them**: not ArgoCD, not Renovate. This page is the record
+of what they are, how to reinstall them, and what to remember about them.
+
+| Component | Installed with | Version (Dec 2026) | Why it's outside ArgoCD |
+|---|---|---|---|
+| MetalLB | `helm install` | chart `metallb-0.14.9` (app v0.14.9) | ingress-nginx needs a LoadBalancer IP before ArgoCD's UI, or any `*.frost.haus` name, is reachable |
+| MetalLB address pool | `kubectl apply` of [`bootstrap/metallb-config.yaml`](bootstrap/metallb-config.yaml) | n/a | Depends on MetalLB's CRDs, so it goes in with MetalLB |
+| ArgoCD itself | `kubectl apply` of the upstream `install.yaml` | v3.4.2 | ArgoCD can't install itself |
+
+The root `Application` (`apps/templates/app-of-apps.yaml`) is also applied by hand once.
+From then on ArgoCD manages it, along with everything else.
+
+## Rebuild order
+
+```sh
+# 1. MetalLB, chart defaults (no values file), then the address pool
+helm repo add metallb https://metallb.github.io/metallb
+helm install metallb metallb/metallb --version 0.14.9 \
+  --namespace metallb-system --create-namespace --wait
+kubectl apply -f docs/bootstrap/metallb-config.yaml
+
+# 2. ArgoCD, pinned to the version the cluster runs
+kubectl create namespace argocd
+kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.4.2/manifests/install.yaml
+
+# 3. Sealed Secrets: every SealedSecret in this repo is encrypted to the current
+#    controller's key. On a new cluster, restore that key Secret (kube-system,
+#    label sealedsecrets.bitnami.com/sealed-secrets-key) before the sealed-secrets
+#    app syncs. Without it, every secret has to be re-sealed.
+
+# 4. Hand the cluster to ArgoCD
+kubectl apply -f apps/templates/app-of-apps.yaml
+```
+
+After step 4, the `argocd` app (`charts/argocd`) layers this repo's config over the
+install: ConfigMaps, the ingress, ServiceMonitors, and memory requests for the
+application-controller and repo-server (see below).
+
+## MetalLB: what to remember
+
+- **Upgrades are manual.** Renovate doesn't see a CLI Helm release. 0.14.9 is from
+  Jan 2025; v0.16.2 was current in Dec 2026. Read the release notes before upgrading
+  (CRD changes) and run `helm upgrade metallb metallb/metallb --version <new> -n metallb-system`,
+  then update the version in this file.
+- **Edit the pool in [`bootstrap/metallb-config.yaml`](bootstrap/metallb-config.yaml),
+  then apply it.** Don't use `kubectl edit`: `192.168.100.20` (NAS syslog) was added
+  that way and existed only in the live object until Dec 14 2026. Check that the file
+  still matches the cluster with `kubectl diff -f docs/bootstrap/metallb-config.yaml`
+  (exit code 0 means no drift).
+- **Pool:** `192.168.100.20`, `.50-.90` and `.210-.240`, announced over L2. A service
+  pins its address with the annotation `metallb.universe.tf/loadBalancerIPs`. Pinned
+  in Dec 2026: nas-syslog `.20`, mosquitto `.56`, frigate-streams `.57`, openwakeword
+  `.58`, zwave-js-ui `.59`, home-assistant `.60`.
+- **ingress-nginx holds `.50` but doesn't pin it.** It got `.50` because that was
+  the first free address. All `*.frost.haus` DNS records point there, so if the
+  service is ever recreated while `.50` is taken, every hostname breaks. Pinning it
+  in `charts/ingress-nginx` would remove that risk. metrics-server (`.54`) isn't
+  pinned either, but nothing depends on its address.
+- **No resource requests.** The controller and speakers run with chart defaults,
+  which set no requests. The weekly KRR report lists the controller (it needs about
+  131Mi). Add requests with `--set` flags on the next `helm upgrade`, and record
+  them here so a rebuild repeats them.
+- **Speakers run on every node, control-plane nodes included,** so any node can
+  answer ARP for a service address.
+
+## ArgoCD: what to remember
+
+- **Upgrades are manual too.** Re-apply the upstream `install.yaml` for the new
+  version, then update the version in this file.
+- **`charts/argocd/resources.yaml` gives the application-controller and repo-server
+  memory requests** without the repo owning those objects. It holds partial
+  manifests applied with server-side apply, which own only the `resources` field.
+  They're marked `Delete=false`, so removing them never deletes ArgoCD.
+- **`charts/argocd/patch/` does nothing today.** Those patches (a rollout-extension
+  initContainer on argocd-server, a notifications label selector) and the `images:`
+  override in `charts/argocd/kustomization.yaml` only apply to resources that
+  kustomize renders. The install manifest isn't rendered from this repo, so none of
+  them reach the cluster. If ArgoCD is ever managed fully from git, review them first:
+  turning them on would change the running server.
