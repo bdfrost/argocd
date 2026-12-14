@@ -38,7 +38,7 @@ spec:
           containers:
             - name: push
               # alpine/git ships sh + an OpenSSH client; git itself is unused.
-              image: alpine/git:v2.54.1
+              image: alpine/git:v2.56.1
               imagePullPolicy: IfNotPresent
               command: [/bin/sh, -c]
               args:
