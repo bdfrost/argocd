@@ -114,6 +114,9 @@ kube-prometheus-stack:
       # PrometheusRules still need the release label (ruleSelector is unchanged).
       serviceMonitorSelectorNilUsesHelmValues: false
       podMonitorSelectorNilUsesHelmValues: false
+      # Discover ServiceMonitor targets from EndpointSlices; the v1 Endpoints API is deprecated
+      # since k8s 1.33 and was the only remaining caller of it in the cluster.
+      serviceDiscoveryRole: EndpointSlice
       # The sonarr/radarr/prowlarr/sabnzbd exporters used to be static jobs here because their
       # ServiceMonitors weren't picked up. They are now, so the static jobs are gone (they'd
       # scrape everything twice).
@@ -154,6 +157,13 @@ kube-prometheus-stack:
               replacement: super-duke
             - target_label: __address__
               replacement: snmp-exporter.synology-monitoring.svc.cluster.local:9116
+  # The operator maintains the kubelet Service's targets itself. Have it write an EndpointSlice
+  # instead of a v1 Endpoints object (deprecated since k8s 1.33). After switching, the old
+  # kube-system/kube-prometheus-stack-kubelet Endpoints had to be deleted by hand, or its
+  # mirrored EndpointSlice would make Prometheus scrape every kubelet twice.
+  prometheusOperator:
+    kubeletEndpointsEnabled: false
+    kubeletEndpointSliceEnabled: true
   # Every node is Linux; the AIX and macOS node-exporter dashboards were empty clutter.
   nodeExporter:
     operatingSystems:
