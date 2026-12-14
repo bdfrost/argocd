@@ -1,5 +1,11 @@
 # ingress-nginx → Traefik migration
 
+> **Status: done (Dec 14 2026).** Traefik took over `.50` at the cutover (zero failed
+> requests), owns the `nginx` IngressClass (`templates/ingressclass-nginx.yaml`), and
+> ingress-nginx's app and chart are deleted. Monitoring: Grafana "Homelab / Ingress
+> (Traefik)" plus the Traefik row on "Homelab / Delivery"; Traefik tile on homepage.
+> Kept below as the record of how it was done.
+
 ingress-nginx was retired in March 2026 and is not tested against Kubernetes
 1.36/1.37. Traefik v3.8 replaces it through its **ingress-nginx provider**. That
 provider reads the existing `Ingress` objects (class `nginx`) and their
