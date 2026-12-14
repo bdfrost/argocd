@@ -35,11 +35,20 @@ traefik:
     kubernetesGateway:
       enabled: false
 
+  # Traefik v3 limits each entrypoint to readTimeout=60s for the WHOLE request, including the
+  # body, so an Immich video or any upload taking over a minute would be cut off. ingress-nginx
+  # only times out on a stalled read. 0 = no total limit, matching it.
   ports:
     web:
       exposedPort: 80
+      transport:
+        respondingTimeouts:
+          readTimeout: 0
     websecure:
       exposedPort: 443
+      transport:
+        respondingTimeouts:
+          readTimeout: 0
       http:
         tls:
           enabled: true
