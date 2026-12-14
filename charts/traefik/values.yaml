@@ -1,0 +1,70 @@
+traefik:
+  deployment:
+    # Same as ingress-nginx today. The ingress-nginx provider has no leader
+    # election, but it only writes Ingress status once publishService is on,
+    # and every replica would write the same address, so 2 is safe later.
+    replicas: 1
+
+  # Do NOT create a Traefik IngressClass marked as default: it would grab every
+  # Ingress without a class. Traefik serves the existing `nginx` class instead
+  # (see providers.kubernetesIngressNGINX).
+  ingressClass:
+    enabled: false
+    isDefaultClass: false
+
+  providers:
+    # Reads the existing Ingress objects (class `nginx`, controller
+    # k8s.io/ingress-nginx) and their nginx.ingress.kubernetes.io/* annotations.
+    kubernetesIngressNGINX:
+      enabled: true
+      controllerClass: k8s.io/ingress-nginx
+      ingressClass: nginx
+      # PHASE 1 (side by side): leave status alone so external-dns keeps
+      # following ingress-nginx's address. Turn this on only at the final
+      # cutover, after ingress-nginx is scaled to zero (docs: MIGRATION.md).
+      publishService:
+        enabled: false
+    # The plain Ingress provider would build duplicate routers for the same
+    # objects; it is not needed.
+    kubernetesIngress:
+      enabled: false
+    # Kept for Middleware/TLSStore/ServersTransport objects if ever needed.
+    kubernetesCRD:
+      enabled: true
+    # Gateway API can be switched on later, per app, with HTTPRoutes.
+    kubernetesGateway:
+      enabled: false
+
+  ports:
+    web:
+      exposedPort: 80
+    websecure:
+      exposedPort: 443
+      http:
+        tls:
+          enabled: true
+
+  service:
+    annotations:
+      # Second address for the side-by-side test. At the final cutover this
+      # becomes the address ingress-nginx holds today (docs: MIGRATION.md).
+      metallb.io/loadBalancerIPs: 192.168.100.51
+    spec:
+      # Same as the ingress-nginx Service today.
+      externalTrafficPolicy: Cluster
+
+  metrics:
+    prometheus:
+      addRoutersLabels: true
+      service:
+        enabled: true
+      serviceMonitor:
+        enabled: true
+
+  # Sized like the other components after KRR; revisit once it carries traffic.
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
