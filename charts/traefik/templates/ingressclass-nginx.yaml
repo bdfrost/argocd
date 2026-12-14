@@ -1,0 +1,12 @@
+# Every app's Ingress still says ingressClassName: nginx. Traefik's ingress-nginx
+# provider serves the IngressClass whose controller is k8s.io/ingress-nginx, so the class
+# keeps that name and controller. It used to belong to the ingress-nginx chart; it lives
+# here now. Delete=false: deleting the Traefik app must never take every Ingress with it.
+apiVersion: networking.k8s.io/v1
+kind: IngressClass
+metadata:
+  name: nginx
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
+spec:
+  controller: k8s.io/ingress-nginx

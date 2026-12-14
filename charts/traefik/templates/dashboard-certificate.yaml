@@ -1,0 +1,13 @@
+# Cert for the dashboard IngressRoute below (IngressRoutes are not read by cert-manager's
+# ingress-shim, so the Certificate is explicit).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: traefik-dashboard-cert
+spec:
+  secretName: traefik-dashboard-cert
+  issuerRef:
+    name: letsencrypt
+    kind: ClusterIssuer
+  dnsNames:
+    - traefik.frost.haus

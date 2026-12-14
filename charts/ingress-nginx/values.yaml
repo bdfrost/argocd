@@ -19,3 +19,6 @@ ingress-nginx:
     # every Ingress create/update.
     admissionWebhooks:
       enabled: false
+    # The `nginx` IngressClass moved to charts/traefik.
+    ingressClassResource:
+      enabled: false

@@ -57,6 +57,8 @@ traefik:
       # The ingress address every DNS record points at (ingress-nginx held it
       # until the Dec 14 2026 cutover; Traefik ran side by side on .51 before).
       metallb.io/loadBalancerIPs: 192.168.100.50
+      # DNS for the dashboard (IngressRoutes are not an external-dns source; Services are).
+      external-dns.alpha.kubernetes.io/hostname: traefik.frost.haus
     spec:
       # Same as the ingress-nginx Service today.
       externalTrafficPolicy: Cluster
@@ -76,3 +78,13 @@ traefik:
       memory: 128Mi
     limits:
       memory: 256Mi
+
+  # Read-only dashboard + API at https://traefik.frost.haus (LAN only: the name is not in the
+  # Cloudflare tunnel). Homepage's Traefik widget reads the API through it.
+  ingressRoute:
+    dashboard:
+      enabled: true
+      matchRule: Host(`traefik.frost.haus`)
+      entryPoints: ["websecure"]
+      tls:
+        secretName: traefik-dashboard-cert
