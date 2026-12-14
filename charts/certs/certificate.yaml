@@ -1,0 +1,30 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: frost-haus-wildcard
+  namespace: certs
+spec:
+  # Wildcard for devices outside the cluster (Technitium today). In-cluster ingresses keep
+  # their own per-host certs, so this key never has to sit in an app namespace.
+  # Replaces the certbot timer that used to run on k8s-c1.
+  secretName: frost-haus-wildcard-tls
+  dnsNames:
+    - "*.frost.haus"
+    - frost.haus
+  issuerRef:
+    kind: ClusterIssuer
+    name: letsencrypt
+  privateKey:
+    # RSA for the widest device compatibility; new key on every renewal.
+    algorithm: RSA
+    size: 2048
+    rotationPolicy: Always
+  keystores:
+    pkcs12:
+      create: true
+      # The default LegacyRC2 needs OpenSSL 3's legacy provider; Technitium (.NET 10) and
+      # current OpenSSL read the AES-based Modern2023 profile natively.
+      profile: Modern2023
+      passwordSecretRef:
+        name: frost-haus-wildcard-pkcs12
+        key: password
