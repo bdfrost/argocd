@@ -49,7 +49,7 @@ renovate.json                  automated dependency updates
 |---|---|
 | GitOps | ArgoCD, app-of-apps, automated sync with prune and self-heal |
 | CNI | Flannel |
-| Ingress | ingress-nginx, plus Cloudflare Tunnel (`cloudflared`) for selected external access |
+| Ingress | Traefik (serving the existing `nginx`-class Ingresses through its ingress-nginx provider), plus Cloudflare Tunnel (`cloudflared`) for selected external access |
 | TLS | cert-manager with Let's Encrypt DNS-01 via Cloudflare |
 | DNS | external-dns → Technitium over RFC2136 (TSIG) |
 | Storage | Synology CSI (iSCSI) for dynamic PersistentVolumes |

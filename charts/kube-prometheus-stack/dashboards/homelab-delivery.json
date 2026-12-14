@@ -921,7 +921,7 @@
     },
     {
       "type": "row",
-      "title": "Ingress (ingress-nginx)",
+      "title": "Ingress (Traefik)",
       "collapsed": false,
       "id": 13,
       "gridPos": {
@@ -934,7 +934,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Requests by host (top 10)",
+      "title": "Requests by app (top 10)",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -971,8 +971,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, sum by (host) (rate(nginx_ingress_controller_requests[5m])))",
-          "legendFormat": "{{host}}"
+          "expr": "topk(10, sum by (app) (label_replace(rate(traefik_router_requests_total[5m]), \"app\", \"$1\", \"router\", \"^(.+?)-[0-9]+-.*\")))",
+          "legendFormat": "{{app}}"
         }
       ],
       "id": 14,
@@ -985,7 +985,7 @@
     },
     {
       "type": "timeseries",
-      "title": "5xx responses by host",
+      "title": "5xx responses by app",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -1022,8 +1022,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (host) (rate(nginx_ingress_controller_requests{status=~\"5..\"}[5m])) > 0",
-          "legendFormat": "{{host}}"
+          "expr": "sum by (app) (label_replace(rate(traefik_router_requests_total{code=~\"5..\"}[5m]), \"app\", \"$1\", \"router\", \"^(.+?)-[0-9]+-.*\")) > 0",
+          "legendFormat": "{{app}}"
         }
       ],
       "id": 15,
@@ -1036,7 +1036,7 @@
     },
     {
       "type": "timeseries",
-      "title": "Response time p95 by host (top 10)",
+      "title": "Response time p95 by app (top 10)",
       "description": "",
       "datasource": {
         "type": "prometheus",
@@ -1073,8 +1073,8 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "topk(10, histogram_quantile(0.95, sum by (le, host) (rate(nginx_ingress_controller_request_duration_seconds_bucket[5m]))))",
-          "legendFormat": "{{host}}"
+          "expr": "topk(10, histogram_quantile(0.95, sum by (le, app) (label_replace(rate(traefik_router_request_duration_seconds_bucket[5m]), \"app\", \"$1\", \"router\", \"^(.+?)-[0-9]+-.*\"))))",
+          "legendFormat": "{{app}}"
         }
       ],
       "id": 16,

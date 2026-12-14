@@ -20,7 +20,7 @@ env:
   RAILS_ENV: production
   TIME_ZONE: America/Chicago
   TZ: America/Chicago
-  # TLS terminates at ingress-nginx; "https" here turns on Rails force_ssl,
+  # TLS terminates at Traefik; "https" here turns on Rails force_ssl,
   # which redirect-loops behind the proxy. Upstream docs say keep http.
   APPLICATION_PROTOCOL: http
   RAILS_LOG_TO_STDOUT: "true"

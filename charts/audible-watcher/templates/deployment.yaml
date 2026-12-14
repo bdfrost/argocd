@@ -37,7 +37,7 @@ spec:
         # Full domain names are refused (DNS-rebinding guard) unless listed.
         - name: AW_ALLOWED_HOSTS
           value: "{{ .Values.name }}.frost.haus"
-        # ingress-nginx sits in front, so trust one hop of X-Forwarded-*.
+        # Traefik sits in front, so trust one hop of X-Forwarded-*.
         - name: AW_PROXY_COUNT
           value: "1"
         volumeMounts:

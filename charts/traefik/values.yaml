@@ -58,7 +58,7 @@ traefik:
       # until the Dec 14 2026 cutover; Traefik ran side by side on .51 before).
       metallb.io/loadBalancerIPs: 192.168.100.50
       # DNS for the dashboard (IngressRoutes are not an external-dns source; Services are).
-      external-dns.alpha.kubernetes.io/hostname: traefik.frost.haus
+      external-dns.kubernetes.io/hostname: traefik.frost.haus
     spec:
       # Same as the ingress-nginx Service today.
       externalTrafficPolicy: Cluster

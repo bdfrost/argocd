@@ -8,7 +8,7 @@ of what they are, how to reinstall them, and what to remember about them.
 
 | Component | Installed with | Version (Dec 2026) | Why it's outside ArgoCD |
 |---|---|---|---|
-| MetalLB | `helm install` | chart `metallb-0.14.9` (app v0.14.9) | ingress-nginx needs a LoadBalancer IP before ArgoCD's UI, or any `*.frost.haus` name, is reachable |
+| MetalLB | `helm install` | chart `metallb-0.14.9` (app v0.14.9) | Traefik needs a LoadBalancer IP before ArgoCD's UI, or any `*.frost.haus` name, is reachable |
 | MetalLB address pool | `kubectl apply` of [`bootstrap/metallb-config.yaml`](bootstrap/metallb-config.yaml) | n/a | Depends on MetalLB's CRDs, so it goes in with MetalLB |
 | ArgoCD itself | `kubectl apply` of the upstream `install.yaml` | v3.4.2 | ArgoCD can't install itself |
 
@@ -56,11 +56,9 @@ application-controller and repo-server (see below).
   pins its address with the annotation `metallb.universe.tf/loadBalancerIPs`. Pinned
   in Dec 2026: nas-syslog `.20`, mosquitto `.56`, frigate-streams `.57`, openwakeword
   `.58`, zwave-js-ui `.59`, home-assistant `.60`.
-- **ingress-nginx holds `.50` but doesn't pin it.** It got `.50` because that was
-  the first free address. All `*.frost.haus` DNS records point there, so if the
-  service is ever recreated while `.50` is taken, every hostname breaks. Pinning it
-  in `charts/ingress-nginx` would remove that risk. metrics-server (`.54`) isn't
-  pinned either, but nothing depends on its address.
+- **Traefik holds `.50`, pinned** in `charts/traefik` (it took it over from
+  ingress-nginx at the Dec 2026 cutover). All `*.frost.haus` DNS records point
+  there. metrics-server (`.54`) isn't pinned, but nothing depends on its address.
 - **No resource requests.** The controller and speakers run with chart defaults,
   which set no requests. The weekly KRR report lists the controller (it needs about
   131Mi). Add requests with `--set` flags on the next `helm upgrade`, and record

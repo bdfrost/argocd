@@ -454,6 +454,44 @@ data:
               url: https://argocd.frost.haus
               key: "{{ "{{" }}HOMEPAGE_VAR_ARGOCD_APIKEY{{ "}}" }}"
               fields: ["apps", "synced", "outOfSync", "healthy"]
+        - Traefik:
+            icon: traefik.png
+            href: https://traefik.frost.haus/dashboard/
+            description: Ingress for every *.frost.haus app
+            widgets:
+              # Route counts from Traefik's own API (read-only dashboard IngressRoute).
+              - type: traefik
+                url: https://traefik.frost.haus
+              # Live traffic from Prometheus (HTTPS entrypoint, 5-minute rates).
+              - type: prometheusmetric
+                url: https://prometheus.frost.haus
+                refreshInterval: 30000
+                metrics:
+                  - label: Requests
+                    query: sum(rate(traefik_entrypoint_requests_total{entrypoint="websecure"}[5m]))
+                    format:
+                      type: number
+                      suffix: /s
+                      options:
+                        maximumFractionDigits: 1
+                  - label: 5xx
+                    query: 100 * (sum(rate(traefik_entrypoint_requests_total{entrypoint="websecure",code=~"5.."}[5m])) or vector(0)) / sum(rate(traefik_entrypoint_requests_total{entrypoint="websecure"}[5m]))
+                    format:
+                      type: number
+                      suffix: "%"
+                      options:
+                        maximumFractionDigits: 2
+                  - label: p95
+                    query: 1000 * histogram_quantile(0.95, sum by (le) (rate(traefik_entrypoint_request_duration_seconds_bucket{entrypoint="websecure"}[5m])))
+                    format:
+                      type: number
+                      suffix: " ms"
+                      options:
+                        maximumFractionDigits: 0
+                  - label: Connections
+                    query: sum(traefik_open_connections{entrypoint="websecure"})
+                    format:
+                      type: number
         - Synology NAS:
             icon: synology.png
             href: http://192.168.100.250:5000
