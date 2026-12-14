@@ -92,6 +92,34 @@ data:
             required: true
             fields:
               value: 1
+      # Penalise English releases that also carry a common European/scene dub,
+      # e.g. "German.DL" (German + English) of an English film, so a clean English
+      # release always wins; they still grab as a last resort (score stays > 0).
+      # Language specs can't say "neither English nor Original" about one track
+      # (Japanese+English looks the same as German+English), so the dubs are
+      # listed by name. Requires English, so original-language-only releases of
+      # e.g. German films are untouched; their Original+English dual still beats
+      # an English-dub-only release. Ids are Radarr's (Radarr-only CF).
+      - trash_id: frost-lang-extra-dub
+        trash_scores:
+          default: -9500
+        name: "Language: Extra Dub"
+        includeCustomFormatWhenRenaming: false
+        specifications:
+          - name: English
+            implementation: LanguageSpecification
+            negate: false
+            required: true
+            fields:
+              value: 1
+{{- range $name, $id := dict "German" 4 "French" 2 "Italian" 5 "Spanish" 3 "Spanish (Latino)" 37 "Portuguese" 18 "Portuguese (Brazil)" 30 "Russian" 11 "Polish" 12 "Turkish" 17 "Hungarian" 22 "Czech" 25 "Dutch" 7 "Ukrainian" 32 "Hindi" 26 }}
+          - name: {{ $name | quote }}
+            implementation: LanguageSpecification
+            negate: false
+            required: false
+            fields:
+              value: {{ $id }}
+{{- end }}
 
     sonarr:
       series:
@@ -314,6 +342,15 @@ data:
                 score: 10000
               - name: UHD Bluray + WEB
                 score: 10000
+          # -9500 matches the ~9500 audio/tier spread above, so a dub-carrying
+          # release can't out-score a clean English one on audio alone.
+          - trash_ids:
+              - frost-lang-extra-dub
+            assign_scores_to:
+              - name: Remux + WEB 1080p
+              - name: Remux + WEB 2160p
+              - name: HD Bluray + WEB
+              - name: UHD Bluray + WEB
           - trash_ids:
               - frost-lang-english
             assign_scores_to:
