@@ -51,7 +51,7 @@ spec:
               # Same etcdctl as the etcd server (the kubeadm-managed static pods
               # run registry.k8s.io/etcd:3.5.16-0). Bump this with the server on
               # kubeadm upgrades rather than ahead of it.
-              image: registry.k8s.io/etcd:3.5.16-0
+              image: registry.k8s.io/etcd:3.7.4-0
               imagePullPolicy: IfNotPresent
               command: [/tools/sh, /scripts/defrag-all.sh]
               env:
