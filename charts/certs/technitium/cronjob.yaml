@@ -49,7 +49,7 @@ spec:
                   # node only changes after the first has reloaded and verified its cert.
                   for host in 192.168.100.41 192.168.100.42; do
                     if { cat /pkcs12/password; echo; base64 -w0 /cert/keystore.p12; echo; } \
-                      | ssh -i /ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
+                      | ssh -T -i /ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
                           -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/known/known_hosts \
                           root@"$host"; then :; else echo "push to $host failed"; rc=1; fi
                   done
