@@ -19,11 +19,10 @@ traefik:
       enabled: true
       controllerClass: k8s.io/ingress-nginx
       ingressClass: nginx
-      # PHASE 1 (side by side): leave status alone so external-dns keeps
-      # following ingress-nginx's address. Turn this on only at the final
-      # cutover, after ingress-nginx is scaled to zero (docs: MIGRATION.md).
+      # Writes Traefik's address into every Ingress status; external-dns follows it.
+      # Turned on at the cutover (Dec 14 2026) once ingress-nginx was scaled to zero.
       publishService:
-        enabled: false
+        enabled: true
     # The plain Ingress provider would build duplicate routers for the same
     # objects; it is not needed.
     kubernetesIngress:
@@ -55,9 +54,9 @@ traefik:
 
   service:
     annotations:
-      # Second address for the side-by-side test. At the final cutover this
-      # becomes the address ingress-nginx holds today (docs: MIGRATION.md).
-      metallb.io/loadBalancerIPs: 192.168.100.51
+      # The ingress address every DNS record points at (ingress-nginx held it
+      # until the Dec 14 2026 cutover; Traefik ran side by side on .51 before).
+      metallb.io/loadBalancerIPs: 192.168.100.50
     spec:
       # Same as the ingress-nginx Service today.
       externalTrafficPolicy: Cluster
