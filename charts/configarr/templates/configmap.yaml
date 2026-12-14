@@ -99,11 +99,15 @@ data:
       # (Japanese+English looks the same as German+English), so the dubs are
       # listed by name. Requires English, so original-language-only releases of
       # e.g. German films are untouched; their Original+English dual still beats
-      # an English-dub-only release. Ids are Radarr's (Radarr-only CF).
-      - trash_id: frost-lang-extra-dub
+      # an English-dub-only release. Ids are Radarr's (Radarr-only CFs).
+      # One CF per dub, both specs required: within one implementation Radarr
+      # matches when all required specs match AND any spec matches, so a single
+      # CF of "English (required) + dubs (optional)" matched every English release.
+{{- range $name, $id := $.Values.extraDubLanguages }}
+      - trash_id: frost-lang-dub-{{ $name | lower | replace " " "-" | replace "(" "" | replace ")" "" }}
         trash_scores:
           default: -9500
-        name: "Language: Extra Dub"
+        name: "Language: English + {{ $name }} Dub"
         includeCustomFormatWhenRenaming: false
         specifications:
           - name: English
@@ -112,11 +116,10 @@ data:
             required: true
             fields:
               value: 1
-{{- range $name, $id := dict "German" 4 "French" 2 "Italian" 5 "Spanish" 3 "Spanish (Latino)" 37 "Portuguese" 18 "Portuguese (Brazil)" 30 "Russian" 11 "Polish" 12 "Turkish" 17 "Hungarian" 22 "Czech" 25 "Dutch" 7 "Ukrainian" 32 "Hindi" 26 }}
           - name: {{ $name | quote }}
             implementation: LanguageSpecification
             negate: false
-            required: false
+            required: true
             fields:
               value: {{ $id }}
 {{- end }}
@@ -345,7 +348,9 @@ data:
           # -9500 matches the ~9500 audio/tier spread above, so a dub-carrying
           # release can't out-score a clean English one on audio alone.
           - trash_ids:
-              - frost-lang-extra-dub
+{{- range $name, $id := $.Values.extraDubLanguages }}
+              - frost-lang-dub-{{ $name | lower | replace " " "-" | replace "(" "" | replace ")" "" }}
+{{- end }}
             assign_scores_to:
               - name: Remux + WEB 1080p
               - name: Remux + WEB 2160p

@@ -6,3 +6,22 @@ image:
   # renovate: datasource=docker depName=ghcr.io/raydak-labs/configarr
   tag: "1.41.1"
   pullPolicy: IfNotPresent
+
+# Dub languages that get a "Language: English + <X> Dub" penalty CF in Radarr
+# (see templates/configmap.yaml). Values are Radarr language ids.
+extraDubLanguages:
+  German: 4
+  French: 2
+  Italian: 5
+  Spanish: 3
+  Spanish (Latino): 37
+  Portuguese: 18
+  Portuguese (Brazil): 30
+  Russian: 11
+  Polish: 12
+  Turkish: 17
+  Hungarian: 22
+  Czech: 25
+  Dutch: 7
+  Ukrainian: 32
+  Hindi: 26
