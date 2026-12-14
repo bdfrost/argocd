@@ -1,0 +1,79 @@
+apiVersion: v1
+data:
+  playlists.yaml: |
+    # Ranked lists from Visual Capitalist, "Ranked: The Best vs. Biggest Christmas Movies Ever"
+    # (data as of 2026-12-04). Items are in rank order, and the playlist keeps that order.
+    # `text` with IMDb IDs because playlists reject tmdb_movie, and a bare TMDb ID in a
+    # playlist is also looked up as a TV show.
+    # Missing films are added to Radarr and searched (radarr.add_missing is false globally).
+    playlists:
+      "Christmas: The Best (Top 25 Rated)":
+        libraries: Movies
+        summary: "The 25 highest-rated Christmas movies, best first: Rotten Tomatoes critic and audience scores averaged."
+        sync_mode: sync
+        radarr_add_missing: true
+        radarr_search: true
+        item_radarr_tag: christmas
+        text:
+          - tt4729430   # 1. Klaus (2019)
+          - tt14849194  # 2. The Holdovers (2023)
+          - tt0038650   # 3. It's a Wonderful Life (1946)
+          - tt0107688   # 4. The Nightmare Before Christmas (1993)
+          - tt0388473   # 5. Tokyo Godfathers (2003)
+          - tt0039628   # 6. Miracle on 34th Street (1947)
+          - tt0085334   # 7. A Christmas Story (1983)
+          - tt1430607   # 8. Arthur Christmas (2011)
+          - tt0104940   # 9. The Muppet Christmas Carol (1992)
+          - tt0047673   # 10. White Christmas (1954)
+          - tt0319343   # 11. Elf (2003)
+          - tt12003946  # 12. Violent Night (2022)
+          - tt0114924   # 13. While You Were Sleeping (1995)
+          - tt0097958   # 14. National Lampoon's Christmas Vacation (1989)
+          - tt8522006   # 15. Happiest Season (2020)
+          - tt0307987   # 16. Bad Santa (2003)
+          - tt0071222   # 17. Black Christmas (1974)
+          - tt10999120  # 18. Spirited (2022)
+          - tt0099785   # 19. Home Alone (1990)
+          - tt0096061   # 20. Scrooged (1988)
+          - tt2990140   # 21. The Christmas Chronicles (2018)
+          - tt0111070   # 22. The Santa Clause (1994)
+          - tt0314331   # 23. Love Actually (2003)
+          - tt0457939   # 24. The Holiday (2006)
+          - tt3530002   # 25. The Night Before (2015)
+      "Christmas: The Biggest (Top 25 Box Office)":
+        libraries: Movies
+        summary: "The 25 highest-grossing Christmas movies, biggest first: US/Canada box office adjusted for inflation."
+        sync_mode: sync
+        radarr_add_missing: true
+        radarr_search: true
+        item_radarr_tag: christmas
+        text:
+          - tt0099785   # 1. Home Alone (1990)
+          - tt0170016   # 2. How the Grinch Stole Christmas (2000)
+          - tt0104431   # 3. Home Alone 2: Lost in New York (1992)
+          - tt2709692   # 4. The Grinch (2018)
+          - tt0338348   # 5. The Polar Express (2004)
+          - tt0111070   # 6. The Santa Clause (1994)
+          - tt0319343   # 7. Elf (2003)
+          - tt0304669   # 8. The Santa Clause 2 (2002)
+          - tt0107688   # 9. The Nightmare Before Christmas (1993)
+          - tt1067106   # 10. A Christmas Carol (2009)
+          - tt0097958   # 11. National Lampoon's Christmas Vacation (1989)
+          - tt0369436   # 12. Four Christmases (2008)
+          - tt0114924   # 13. While You Were Sleeping (1995)
+          - tt0096061   # 14. Scrooged (1988)
+          - tt0218967   # 15. The Family Man (2000)
+          - tt5657846   # 16. Daddy's Home 2 (2017)
+          - tt0452681   # 17. The Santa Clause 3: The Escape Clause (2006)
+          - tt0388419   # 18. Christmas with the Kranks (2004)
+          - tt0116705   # 19. Jingle All the Way (1996)
+          - tt0486583   # 20. Fred Claus (2007)
+          - tt0314331   # 21. Love Actually (2003)
+          - tt0307987   # 22. Bad Santa (2003)
+          - tt0457939   # 23. The Holiday (2006)
+          - tt14948432  # 24. Red One (2024)
+          - tt0356680   # 25. The Family Stone (2005)
+kind: ConfigMap
+metadata:
+  name: playlist-config
+  namespace: kometa

@@ -71,6 +71,7 @@ data:
       template_variables:
         libraries: Movies, TV Shows      # list of libraries that you want the Kometa Defaults playlists to look at
       # see the wiki for how to use local files, folders, URLs, or files from git
+    - file: /config/playlists.yaml       # our own ranked playlists (playlists.yaml ConfigMap)
     settings:
       run_order:                       # was commented out → nightly "settings sub-attribute run_order not found" warning; these are the same values as the default
       - operations

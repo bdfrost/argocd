@@ -75,6 +75,9 @@ spec:
                 - name: tv-config
                   mountPath: /config/tv.yaml
                   subPath: tv.yaml
+                - name: playlist-config
+                  mountPath: /config/playlists.yaml
+                  subPath: playlists.yaml
           volumes:
             - name: config
               persistentVolumeClaim:
@@ -88,4 +91,7 @@ spec:
             - configMap:
                 name: tv-config
               name: tv-config
+            - configMap:
+                name: playlist-config
+              name: playlist-config
           restartPolicy: OnFailure
