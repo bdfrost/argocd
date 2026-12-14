@@ -467,9 +467,15 @@ data:
             icon: technitium.png
             href: http://192.168.100.41:5380
             description: Technitium · primary
-            proxmoxNode: pve3
+            proxmoxNode: pve2
             proxmoxVMID: 105
             proxmoxType: lxc
+            # Read-only API token (Dashboard view); the two servers are clustered and share it.
+            widget:
+              type: technitium
+              url: http://192.168.100.41:5380
+              key: "{{ "{{" }}HOMEPAGE_VAR_DNS1_APIKEY{{ "}}" }}"
+              range: LastDay
         - DNS 2:
             icon: technitium.png
             href: http://192.168.100.42:5380
@@ -477,6 +483,12 @@ data:
             proxmoxNode: pve3
             proxmoxVMID: 113
             proxmoxType: lxc
+            # Read-only API token (Dashboard view); the two servers are clustered and share it.
+            widget:
+              type: technitium
+              url: http://192.168.100.42:5380
+              key: "{{ "{{" }}HOMEPAGE_VAR_DNS2_APIKEY{{ "}}" }}"
+              range: LastDay
         - Router:
             icon: mdi-router-wireless
             href: http://192.168.100.1
