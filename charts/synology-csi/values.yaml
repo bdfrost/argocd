@@ -17,9 +17,12 @@ storageClasses:
     # The Synology answers each discard (WRITE SAME 16 with UNMAP; the LUNs don't
     # offer UNMAP) slowly, sometimes for 60-95 s, then aborts and resets the LUN,
     # and writes queue behind it (Dec 14 2026: uptime-kuma crashlooped on it).
-    # Free space is trimmed by the weekly, one-LUN-at-a-time job in charts/pvc-fstrim.
-    # StorageClasses are immutable: changing this means deleting both and letting
-    # Argo recreate them. Existing PVs carry the same option in spec.mountOptions.
+    # There is deliberately no scheduled fstrim either: on a calm NAS, trimming
+    # 256 MiB of an idle 2Gi volume took over 5 min, and several discards hit the
+    # NAS's 60 s timeout (abort + LUN reset each), stalling that app's writes. Freed
+    # blocks stay allocated on the NAS instead (volume4 was 35% used, Dec 2026).
+    # Existing PVs carry the same option in spec.mountOptions, applied at next mount;
+    # new PVs get it from here. mountOptions can be changed in place on a StorageClass.
     mountOptions:
       - nodiscard
     parameters:
@@ -35,9 +38,12 @@ storageClasses:
     # The Synology answers each discard (WRITE SAME 16 with UNMAP; the LUNs don't
     # offer UNMAP) slowly, sometimes for 60-95 s, then aborts and resets the LUN,
     # and writes queue behind it (Dec 14 2026: uptime-kuma crashlooped on it).
-    # Free space is trimmed by the weekly, one-LUN-at-a-time job in charts/pvc-fstrim.
-    # StorageClasses are immutable: changing this means deleting both and letting
-    # Argo recreate them. Existing PVs carry the same option in spec.mountOptions.
+    # There is deliberately no scheduled fstrim either: on a calm NAS, trimming
+    # 256 MiB of an idle 2Gi volume took over 5 min, and several discards hit the
+    # NAS's 60 s timeout (abort + LUN reset each), stalling that app's writes. Freed
+    # blocks stay allocated on the NAS instead (volume4 was 35% used, Dec 2026).
+    # Existing PVs carry the same option in spec.mountOptions, applied at next mount;
+    # new PVs get it from here. mountOptions can be changed in place on a StorageClass.
     mountOptions:
       - nodiscard
     parameters:
