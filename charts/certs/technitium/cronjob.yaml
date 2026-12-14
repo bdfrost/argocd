@@ -1,0 +1,94 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cert-push-known-hosts
+  namespace: certs
+data:
+  # ed25519 host keys of the Technitium LXCs, checked against the keys on disk inside each CT.
+  known_hosts: |
+    192.168.100.41 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPBESU1/EwHxk2b2kxo97bYfcz02JeI6lcEWrwOGChvp
+    192.168.100.42 ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOnsf2xAmNdnZbq6ew/LCq4j1qJzP/CfEQ8llKPQrAwp
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: technitium-cert-push
+  namespace: certs
+  labels:
+    app.kubernetes.io/name: technitium-cert-push
+spec:
+  # Daily; the LXC side is a no-op unless the served cert differs, so this only changes
+  # anything after cert-manager renews (every ~60 days). 09:17 UTC = early morning Central.
+  schedule: "17 9 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: technitium-cert-push
+        spec:
+          restartPolicy: Never
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: push
+              # alpine/git ships sh + an OpenSSH client; git itself is unused.
+              image: alpine/git:v2.54.1
+              imagePullPolicy: IfNotPresent
+              command: [/bin/sh, -c]
+              args:
+                - |
+                  set -eu
+                  rc=0
+                  # One node at a time: dns1 and dns2 are a Technitium cluster, so the second
+                  # node only changes after the first has reloaded and verified its cert.
+                  for host in 192.168.100.41 192.168.100.42; do
+                    if { cat /pkcs12/password; echo; base64 -w0 /cert/keystore.p12; echo; } \
+                      | ssh -i /ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=15 \
+                          -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/known/known_hosts \
+                          root@"$host"; then :; else echo "push to $host failed"; rc=1; fi
+                  done
+                  exit $rc
+              env:
+                - name: HOME
+                  value: /tmp
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - { name: cert, mountPath: /cert, readOnly: true }
+                - { name: pkcs12, mountPath: /pkcs12, readOnly: true }
+                - { name: ssh, mountPath: /ssh, readOnly: true }
+                - { name: known, mountPath: /known, readOnly: true }
+                - { name: tmp, mountPath: /tmp }
+          volumes:
+            - name: cert
+              secret:
+                secretName: frost-haus-wildcard-tls
+                items: [{ key: keystore.p12, path: keystore.p12 }]
+            - name: pkcs12
+              secret:
+                secretName: frost-haus-wildcard-pkcs12
+            - name: ssh
+              secret:
+                secretName: cert-push-ssh
+                # ssh refuses a private key readable by others.
+                defaultMode: 0400
+            - name: known
+              configMap:
+                name: cert-push-known-hosts
+            - name: tmp
+              emptyDir: {}

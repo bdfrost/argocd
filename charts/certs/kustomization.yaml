@@ -3,3 +3,5 @@ kind: Kustomization
 resources:
   - pkcs12-password-sealedsecret.yaml
   - certificate.yaml
+  - technitium/ssh-key-sealedsecret.yaml
+  - technitium/cronjob.yaml
