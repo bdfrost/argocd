@@ -1,5 +1,5 @@
 # cert-manager's controller serves metrics on 9402 (certificate expiry and readiness);
-# nothing scraped it. Feeds the certificate panels and the CertificateRenewalFailing alert.
+# nothing scraped it. Upstream named the port tcp-prometheus-servicemonitor until v1.21. Feeds the certificate panels and the CertificateRenewalFailing alert.
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor
 metadata:
@@ -11,5 +11,5 @@ spec:
       app.kubernetes.io/name: cert-manager
       app.kubernetes.io/component: controller
   endpoints:
-    - port: tcp-prometheus-servicemonitor
+    - port: http-metrics
       path: /metrics

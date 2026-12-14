@@ -1,19 +1,9 @@
-apiVersion: apps/v1
-kind: Deployment
-metadata:
-  name: cert-manager
-  namespace: cert-manager
-spec:
-  template:
-    spec:
-      containers:
-        - name: cert-manager-controller
-          image: quay.io/jetstack/cert-manager-controller:v1.21.3
-          args:
-            - --v=2
-            - --cluster-resource-namespace=$(POD_NAMESPACE)
-            - --leader-election-namespace=kube-system
-            - --acme-http01-solver-image=quay.io/jetstack/cert-manager-acmesolver:v1.14.2
-            - --max-concurrent-challenges=60
-            - --dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53
-            - --dns01-recursive-nameservers-only
+# Appends the DNS01 flags to the upstream controller args. A JSON patch adds to
+# the list instead of replacing it, so nothing here pins a cert-manager version:
+# the images and the acmesolver flag all come from the release manifest.
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dns01-recursive-nameservers=1.1.1.1:53,8.8.8.8:53
+- op: add
+  path: /spec/template/spec/containers/0/args/-
+  value: --dns01-recursive-nameservers-only

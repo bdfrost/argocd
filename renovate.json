@@ -9,6 +9,16 @@
       "/^charts\\/.*\\.ya?ml$/"
     ]
   },
+  "customManagers": [
+    {
+      "description": "charts/cert-manager pulls the whole release manifest (CRDs, controller, webhook, cainjector) by URL. Bump the URL, never the images on their own: image-only bumps once left the controller on v1.21.3 with everything else on v1.14.2.",
+      "customType": "regex",
+      "managerFilePatterns": ["/^charts\\/cert-manager\\/kustomization\\.yaml$/"],
+      "matchStrings": ["https://github\\.com/cert-manager/cert-manager/releases/download/(?<currentValue>v[^/]+)/cert-manager\\.yaml"],
+      "depNameTemplate": "cert-manager/cert-manager",
+      "datasourceTemplate": "github-releases"
+    }
+  ],
   "packageRules": [
     {
       "description": "Plex image: pms-docker tags end in a per-release git hash (e.g. -cb3ebc72d), which the docker versioning scheme treats as an incompatible suffix — it silently drops every update. Regex versioning matches only plain <ver>-<hash> tags (rejects -arm64/-amd64/-armhf and latest). Do NOT name the hash group <prerelease> — that marks every tag unstable and ignoreUnstable drops the upgrades again.",
@@ -31,6 +41,12 @@
       "matchDepNames": ["kagent", "kagent-crds"],
       "allowedVersions": "<1.0.0",
       "groupName": "kagent",
+      "automerge": false
+    },
+    {
+      "description": "cert-manager issues every ingress cert and the *.frost.haus wildcard. Minors can change defaults, CRDs and port names (1.14→1.21 renamed the metrics port), so they get a reviewed PR and a renewal check; patches still automerge.",
+      "matchDepNames": ["cert-manager/cert-manager"],
+      "matchUpdateTypes": ["minor"],
       "automerge": false
     },
     {
