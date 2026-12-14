@@ -1,0 +1,35 @@
+# ArgoCD itself was installed with kubectl apply and isn't in this repo, so its pods had
+# no requests (the weekly KRR report flags them). These are PARTIAL manifests:
+# server-side apply lets this app own only the resources field of the two biggest
+# components and leave everything else on the live objects alone. Delete=false so
+# removing them from here (or deleting the app) never deletes ArgoCD.
+# Sizes: 7-day RSS peak + ~15% (Dec 14 2026).
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: argocd-application-controller
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Validate=false,Delete=false
+spec:
+  template:
+    spec:
+      containers:
+        - name: argocd-application-controller
+          resources:
+            requests:
+              memory: 768Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: argocd-repo-server
+  annotations:
+    argocd.argoproj.io/sync-options: ServerSideApply=true,Validate=false,Delete=false
+spec:
+  template:
+    spec:
+      containers:
+        - name: argocd-repo-server
+          resources:
+            requests:
+              memory: 512Mi

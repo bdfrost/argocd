@@ -6,6 +6,7 @@ namespace: argocd
 resources:
   - base/
   - servicemonitors.yaml
+  - resources.yaml
 
 patches:
   - path: patch/argocd-server-deployment.yaml
