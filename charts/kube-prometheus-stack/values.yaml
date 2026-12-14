@@ -92,7 +92,9 @@ kube-prometheus-stack:
     prometheusSpec:
       resources:
         requests:
-          memory: 1Gi
+          # RSS peak ~1.4Gi and growing with more scrape targets (3 etcd members,
+          # weekly KRR report, Dec 14 2026)
+          memory: 1600Mi
       # without storageSpec the operator uses an emptyDir and the TSDB is lost on every restart.
       # ~5k samples/s * 10d is ~7GB; retentionSize trims old blocks before the volume fills.
       # retain class so deleting the app doesn't take the history with it.
