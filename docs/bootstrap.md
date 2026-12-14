@@ -28,10 +28,10 @@ kubectl apply -f docs/bootstrap/metallb-config.yaml
 kubectl create namespace argocd
 kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.4.2/manifests/install.yaml
 
-# 3. Sealed Secrets: every SealedSecret in this repo is encrypted to the current
-#    controller's key. On a new cluster, restore that key Secret (kube-system,
-#    label sealedsecrets.bitnami.com/sealed-secrets-key) before the sealed-secrets
-#    app syncs. Without it, every secret has to be re-sealed.
+# 3. Sealed Secrets keys (see "Sealed Secrets keys" below): apply the exported key
+#    Secrets BEFORE the sealed-secrets app syncs. Without them, every secret in
+#    the repo has to be re-sealed.
+kubectl apply -f sealed-secrets-keys.yaml
 
 # 4. Hand the cluster to ArgoCD
 kubectl apply -f apps/templates/app-of-apps.yaml
@@ -67,6 +67,35 @@ application-controller and repo-server (see below).
   them here so a rebuild repeats them.
 - **Speakers run on every node, control-plane nodes included,** so any node can
   answer ARP for a service address.
+
+## Sealed Secrets keys
+
+Every SealedSecret in this repo can only be decrypted by the controller's private
+keys. They aren't in git, and they're the one thing a rebuild can't recreate.
+
+- **Where they are:** Secrets in `kube-system` labelled
+  `sealedsecrets.bitnami.com/sealed-secrets-key` (named `sealed-secrets-key*`).
+- **There's one per month, and all of them are needed.** The controller makes a new
+  key every 30 days and keeps the old ones. New seals use the newest key, but a
+  secret sealed in March 2025 can only be opened with that month's key. There were
+  24 in Dec 2026.
+- **Export them all** (this file is a private key: keep it in a password manager or
+  other encrypted, offline storage, never in this repo):
+
+  ```sh
+  kubectl -n kube-system get secret -l sealedsecrets.bitnami.com/sealed-secrets-key -o yaml > sealed-secrets-keys.yaml
+  ```
+
+  Re-export after each monthly rotation, or at least whenever a secret is re-sealed,
+  so the export includes the key that sealed it.
+- **Restore:** `kubectl apply -f sealed-secrets-keys.yaml` before the controller
+  starts. If it's already running, restart it afterwards:
+  `kubectl -n kube-system rollout restart deploy/sealed-secrets-controller`.
+- **Fallback if there's no export:** etcd doesn't encrypt Secrets at rest, so the
+  keys are inside etcd's database on every PBS backup of the control-plane VMs
+  (k8s-c1 is VM 106). Getting them out means restoring that VM's disk and reading
+  the database with `etcdctl`. That works, but it's slow, and PBS is a single USB
+  disk.
 
 ## ArgoCD: what to remember
 
