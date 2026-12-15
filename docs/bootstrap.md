@@ -8,9 +8,9 @@ of what they are, how to reinstall them, and what to remember about them.
 
 | Component | Installed with | Version (Dec 2026) | Why it's outside ArgoCD |
 |---|---|---|---|
-| MetalLB | `helm install` | chart `metallb-0.14.9` (app v0.14.9) | Traefik needs a LoadBalancer IP before ArgoCD's UI, or any `*.frost.haus` name, is reachable |
+| MetalLB | `helm install` | chart `metallb-0.16.2` (app v0.16.2), native L2 mode | Traefik needs a LoadBalancer IP before ArgoCD's UI, or any `*.frost.haus` name, is reachable |
 | MetalLB address pool | `kubectl apply` of [`bootstrap/metallb-config.yaml`](bootstrap/metallb-config.yaml) | n/a | Depends on MetalLB's CRDs, so it goes in with MetalLB |
-| ArgoCD itself | `kubectl apply` of the upstream `install.yaml` | v3.4.2 | ArgoCD can't install itself |
+| ArgoCD itself | `kubectl apply --server-side` of the upstream `install.yaml` | v3.6.6 | ArgoCD can't install itself |
 
 The root `Application` (`apps/templates/app-of-apps.yaml`) is also applied by hand once.
 From then on ArgoCD manages it, along with everything else.
@@ -18,15 +18,16 @@ From then on ArgoCD manages it, along with everything else.
 ## Rebuild order
 
 ```sh
-# 1. MetalLB, chart defaults (no values file), then the address pool
+# 1. MetalLB in native L2 mode (no FRR, no frr-k8s: nothing here uses BGP), then the pool
 helm repo add metallb https://metallb.github.io/metallb
-helm install metallb metallb/metallb --version 0.14.9 \
+helm install metallb metallb/metallb --version 0.16.2 \
+  --set frrk8s.enabled=false --set speaker.frr.enabled=false \
   --namespace metallb-system --create-namespace --wait
 kubectl apply -f docs/bootstrap/metallb-config.yaml
 
 # 2. ArgoCD, pinned to the version the cluster runs
 kubectl create namespace argocd
-kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.4.2/manifests/install.yaml
+kubectl apply -n argocd --server-side --force-conflicts -f https://raw.githubusercontent.com/argoproj/argo-cd/v3.6.6/manifests/install.yaml
 
 # 3. Sealed Secrets keys (see "Sealed Secrets keys" below): apply the exported key
 #    Secrets BEFORE the sealed-secrets app syncs. Without them, every secret in
@@ -43,10 +44,12 @@ application-controller and repo-server (see below).
 
 ## MetalLB: what to remember
 
-- **Upgrades are manual.** Renovate doesn't see a CLI Helm release. 0.14.9 is from
-  Jan 2025; v0.16.2 was current in Dec 2026. Read the release notes before upgrading
-  (CRD changes) and run `helm upgrade metallb metallb/metallb --version <new> -n metallb-system`,
-  then update the version in this file.
+- **Upgrades are manual.** Renovate doesn't see a CLI Helm release. Read the release
+  notes first (CRD changes), then run
+  `helm upgrade metallb metallb/metallb --version <new> -n metallb-system --set frrk8s.enabled=false --set speaker.frr.enabled=false`
+  and update the version in this file. Upgraded 0.14.9 → 0.16.2 on Dec 15 2026 with no
+  dropped requests (0.14.x's CRDs are invalid on k8s 1.36 for BGPPeers). From 0.16 the
+  chart defaults to the frr-k8s BGP backend, hence the two flags: L2 needs neither.
 - **Edit the pool in [`bootstrap/metallb-config.yaml`](bootstrap/metallb-config.yaml),
   then apply it.** Don't use `kubectl edit`: `192.168.100.20` (NAS syslog) was added
   that way and existed only in the live object until Dec 14 2026. Check that the file
@@ -109,3 +112,23 @@ keys. They aren't in git, and they're the one thing a rebuild can't recreate.
   kustomize renders. The install manifest isn't rendered from this repo, so none of
   them reach the cluster. If ArgoCD is ever managed fully from git, review them first:
   turning them on would change the running server.
+
+## ArgoCD: what to remember
+
+- **Upgrade one minor at a time** and read `docs/operator-manual/upgrading/<from>-<to>.md`
+  for each step. Re-apply the install with
+  `kubectl apply -n argocd --server-side --force-conflicts -f .../v<version>/manifests/install.yaml`.
+- **Before a minor that changes the bundled Helm or kustomize**, render every app with the
+  old and new binaries (versions are in `hack/tool-versions.sh` of each tag) and compare.
+  Dec 2026, 3.4 → 3.6 (Helm 3.19 → 4.3): only seerr changed (`hostUsers: null` is kept as
+  the subchart default under Helm 4), and immich stopped rendering because Helm 4.3 refuses
+  remote schema `$ref`s; `skipSchemaValidation` on its Application fixes that.
+- **Restart the ArgoCD components after the `argocd` app re-syncs** its ConfigMaps
+  (`kubectl -n argocd rollout restart deploy sts`). In Dec 2026 the install apply briefly
+  emptied `argocd-cmd-params-cm` (its data had been applied under the same `kubectl` field
+  manager), argocd-server started without `server.insecure`, and the UI redirect-looped
+  until a restart. The data is now owned by the `argocd` app, so this should not recur.
+- **The `argocd` app needs server-side diff** (`compare-options: ServerSideDiff=true`):
+  its partial manifests in `charts/argocd/resources.yaml` otherwise show as OutOfSync since
+  3.6 removed the structured-merge diff.
+
