@@ -8,6 +8,10 @@ spec:
     path: charts/immich
     repoURL: {{ .Values.spec.source.repoURL }}
     targetRevision:  {{ .Values.spec.source.targetRevision }}
+    helm:
+      # The immich chart's values schema $refs the bjw-s common schema by URL. Helm 4.3
+      # (Argo CD 3.6) refuses external $refs, so validation fails and nothing renders.
+      skipSchemaValidation: true
   destination:
     server: {{ .Values.spec.destination.server }}
     namespace: immich
