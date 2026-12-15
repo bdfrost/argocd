@@ -66,11 +66,13 @@ spec:
         # charts/etcd-backup copies an etcd snapshot, the cluster PKI and the Sealed Secrets
         # keys to PBS daily at 07:20 UTC. A failed run already fires KubeJobFailed; this
         # catches the CronJob not running at all (suspended, deleted, never scheduled).
+        # Job completion time rather than the CronJob's lastSuccessfulTime so that manual
+        # runs (kubectl create job --from=cronjob/etcd-backup) count too.
         - alert: EtcdBackupStale
           expr: |
-            time() - max(kube_cronjob_status_last_successful_time{namespace="kube-system", cronjob="etcd-backup"}) > 30 * 3600
+            time() - max(kube_job_status_completion_time{namespace="kube-system", job_name=~"etcd-backup-.+"}) > 30 * 3600
             or
-            absent(kube_cronjob_status_last_successful_time{namespace="kube-system", cronjob="etcd-backup"})
+            absent(kube_job_status_completion_time{namespace="kube-system", job_name=~"etcd-backup-.+"})
           for: 1h
           labels:
             severity: warning
