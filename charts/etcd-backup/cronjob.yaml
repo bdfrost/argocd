@@ -1,0 +1,119 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: etcd-backup
+  namespace: kube-system
+  labels:
+    app.kubernetes.io/name: etcd-backup
+spec:
+  # Daily, clear of the 08:30 UTC volume snapshots and the 04:00 UTC monthly defrag.
+  # A stale backup fires EtcdBackupStale (kube-prometheus-stack homelab-rules.yaml).
+  schedule: "20 7 * * *"
+  timeZone: Etc/UTC
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 1800
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: etcd-backup
+        spec:
+          restartPolicy: Never
+          serviceAccountName: etcd-backup
+          # Any control-plane node: each has the etcd client cert and the cluster
+          # PKI. etcd is reached on the node's own IP (in its serving cert's SANs),
+          # so no hostNetwork is needed.
+          nodeSelector:
+            node-role.kubernetes.io/control-plane: ""
+          tolerations:
+            - key: node-role.kubernetes.io/control-plane
+              operator: Exists
+              effect: NoSchedule
+          initContainers:
+            # The etcd image has etcdctl/etcdutl but no shell, so each step is
+            # its own container. Keep this tag equal to the etcd static pods'
+            # (kubectl -n kube-system get pod etcd-k8s-c1 -o
+            # jsonpath='{.spec.containers[0].image}'); Renovate is told to leave it.
+            - name: snapshot
+              image: registry.k8s.io/etcd:3.6.8-0
+              imagePullPolicy: IfNotPresent
+              command:
+                - etcdctl
+                - --endpoints=https://$(HOST_IP):2379
+                - --cacert=/etc/kubernetes/pki/etcd/ca.crt
+                - --cert=/etc/kubernetes/pki/etcd/healthcheck-client.crt
+                - --key=/etc/kubernetes/pki/etcd/healthcheck-client.key
+                - snapshot
+                - save
+                - /backup/etcd-snapshot.db
+              env:
+                - name: HOST_IP
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: status.hostIP
+              volumeMounts:
+                - name: pki
+                  mountPath: /etc/kubernetes/pki
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+            # Fails on a corrupt file (checks the snapshot's hash and reads every bucket).
+            - name: verify
+              image: registry.k8s.io/etcd:3.6.8-0
+              imagePullPolicy: IfNotPresent
+              command: [etcdutl, snapshot, status, /backup/etcd-snapshot.db, -w, table]
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+          containers:
+            - name: backup
+              # renovate: datasource=docker depName=debian versioning=loose
+              image: debian:trixie-20261123-slim
+              imagePullPolicy: IfNotPresent
+              command: [bash, /files/backup.sh]
+              env:
+                - name: NODE_NAME
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: spec.nodeName
+                - name: PBS_REPOSITORY
+                  value: backups@pbs@pbs.frost.haus:ExternalUSB
+                - name: BACKUP_ID
+                  value: k8s-etcd
+                - name: PBS_KEEP
+                  value: --keep-daily 14 --keep-weekly 8 --keep-monthly 12
+                - name: PBS_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: etcd-backup-pbs
+                      key: PBS_PASSWORD
+              volumeMounts:
+                - name: pki
+                  mountPath: /host-pki
+                  readOnly: true
+                - name: backup
+                  mountPath: /backup
+                - name: files
+                  mountPath: /files
+                  readOnly: true
+                # proxmox-backup-client uses O_TMPFILE, which overlayfs rejects.
+                - name: tmp
+                  mountPath: /tmp
+          volumes:
+            - name: pki
+              hostPath:
+                path: /etc/kubernetes/pki
+                type: Directory
+            # Holds a full copy of etcd (Secrets included) only for the job's life.
+            - name: backup
+              emptyDir:
+                sizeLimit: 2Gi
+            - name: tmp
+              emptyDir: {}
+            - name: files
+              configMap:
+                name: etcd-backup-files

@@ -63,6 +63,20 @@ spec:
           annotations:
             summary: "{{`{{ $labels.monitor_name }}`}} is down"
             description: "Uptime Kuma has reported {{`{{ $labels.monitor_name }}`}} down for 10 minutes ({{`{{ $labels.monitor_url }}{{ $labels.monitor_hostname }}`}}). https://uptime-kuma.frost.haus"
+        # charts/etcd-backup copies an etcd snapshot, the cluster PKI and the Sealed Secrets
+        # keys to PBS daily at 07:20 UTC. A failed run already fires KubeJobFailed; this
+        # catches the CronJob not running at all (suspended, deleted, never scheduled).
+        - alert: EtcdBackupStale
+          expr: |
+            time() - max(kube_cronjob_status_last_successful_time{namespace="kube-system", cronjob="etcd-backup"}) > 30 * 3600
+            or
+            absent(kube_cronjob_status_last_successful_time{namespace="kube-system", cronjob="etcd-backup"})
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "No successful etcd backup in over 30 hours"
+            description: "The kube-system/etcd-backup CronJob hasn't succeeded since its last daily run. Check `kubectl -n kube-system get jobs -l app.kubernetes.io/name=etcd-backup` and the job's logs."
     - name: homelab.certificates
       rules:
         # cert-manager renews 30 days out, so a cert this close to expiry means renewal is failing.

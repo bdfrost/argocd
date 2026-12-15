@@ -1,0 +1,16 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: kube-system
+resources:
+  - cronjob.yaml
+  - rbac.yaml
+  # PBS_PASSWORD for backups@pbs, the same as charts/volume-snapshots' pbs-backup
+  # (SealedSecrets are per namespace, so it's sealed again here).
+  - sealedsecret.yaml
+configMapGenerator:
+  - name: etcd-backup-files
+    files:
+      - backup.sh
+      # From the proxmox-archive-keyring package on the PVE hosts (same as
+      # charts/volume-snapshots/files).
+      - proxmox-archive-keyring.pgp

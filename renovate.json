@@ -50,6 +50,12 @@
       "automerge": false
     },
     {
+      "description": "etcdctl/etcdutl in charts/etcd-backup and charts/etcd-defrag must match the etcd server, which kubeadm upgrades set (kubectl -n kube-system get pod etcd-k8s-c1 -o jsonpath='{.spec.containers[0].image}'). Bump them by hand after each kubeadm upgrade, never ahead of the server.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["registry.k8s.io/etcd"],
+      "enabled": false
+    },
+    {
       "description": "Majors stay manual for review",
       "matchUpdateTypes": ["major"],
       "automerge": false

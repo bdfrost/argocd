@@ -92,11 +92,51 @@ keys. They aren't in git, and they're the one thing a rebuild can't recreate.
 - **Restore:** `kubectl apply -f sealed-secrets-keys.yaml` before the controller
   starts. If it's already running, restart it afterwards:
   `kubectl -n kube-system rollout restart deploy/sealed-secrets-controller`.
-- **Fallback if there's no export:** etcd doesn't encrypt Secrets at rest, so the
-  keys are inside etcd's database on every PBS backup of the control-plane VMs
-  (k8s-c1 is VM 106). Getting them out means restoring that VM's disk and reading
-  the database with `etcdctl`. That works, but it's slow, and PBS is a single USB
-  disk.
+- **Daily copy on PBS:** `charts/etcd-backup` exports them every day as
+  `sealed-secrets-keys.json` (see below), already stripped so `kubectl apply -f`
+  accepts it on a new cluster. PBS is a single USB disk in the same house, so still
+  keep an offline export in a password manager and refresh it now and then.
+- **Last-resort fallback:** etcd doesn't encrypt Secrets at rest, so the keys are
+  also inside the etcd snapshot in that backup, and inside every PBS backup of the
+  control-plane VMs.
+
+## Restoring etcd
+
+`charts/etcd-backup` runs daily at 07:20 UTC and puts one archive on PBS
+(`ExternalUSB`, group `host/k8s-etcd`; 14 daily, 8 weekly, 12 monthly) holding:
+
+- `etcd-snapshot.db`: an `etcdctl snapshot save` of the whole cluster state, hash-checked
+  with `etcdutl snapshot status` before upload;
+- `pki/`: `/etc/kubernetes/pki` of the control-plane node it ran on (cluster CA,
+  etcd CA, front-proxy CA, service-account keys);
+- `sealed-secrets-keys.json`: every Sealed Secrets private key.
+
+Get it from any machine with `proxmox-backup-client`:
+
+```bash
+export PBS_REPOSITORY=backups@pbs@pbs.frost.haus:ExternalUSB
+proxmox-backup-client snapshot list host/k8s-etcd
+proxmox-backup-client restore host/k8s-etcd/<timestamp> etcd.pxar ./etcd-restore
+```
+
+**Rebuilding the control plane from it** (all three members lost, or etcd corrupt):
+
+1. On the first new control-plane node, copy `pki/` to `/etc/kubernetes/pki` before
+   `kubeadm init`, so the cluster keeps its CA and every kubeconfig and node cert
+   still verifies. Drop the per-node serving certs (`apiserver*.crt/key`,
+   `etcd/server.*`, `etcd/peer.*`) so kubeadm makes new ones for this host.
+2. Restore the data dir, then start etcd as a new single-member cluster:
+   `etcdutl snapshot restore etcd-snapshot.db --data-dir /var/lib/etcd
+   --name k8s-c1 --initial-cluster k8s-c1=https://<node-ip>:2380
+   --initial-advertise-peer-urls https://<node-ip>:2380`.
+3. `kubeadm init` with `--ignore-preflight-errors=DirAvailable--var-lib-etcd`
+   (plus the usual `--control-plane-endpoint` for the VIP), then join c2 and c3 as
+   new control-plane members.
+4. The workers still trust the same CA; restart kubelet on each if it doesn't
+   reconnect on its own.
+
+The snapshot also restores the Sealed Secrets keys, so step 3 of the bootstrap above
+is only needed when starting from an empty cluster rather than from this snapshot.
 
 ## ArgoCD: what to remember
 
