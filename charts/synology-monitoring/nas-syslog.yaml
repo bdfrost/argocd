@@ -3,6 +3,8 @@
 # one stable LoadBalancer address for the NAS to send to.
 # Also receives the ASUS RT-BE88U router's remote syslog (BSD / RFC3164 format) on UDP 514
 # with job="router".
+# Also receives the SLZB-06P10 Zigbee coordinator's syslog (RFC3164) on UDP 1516 with
+# job="zigbee".
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -128,6 +130,39 @@ data:
       }
     }
 
+    // Label by source IP first, like the router, in case the hostname is left out.
+    loki.relabel "zigbee" {
+      forward_to = []
+      rule {
+        source_labels = ["__syslog_connection_ip_address"]
+        target_label  = "host"
+      }
+      rule {
+        source_labels = ["__syslog_message_hostname"]
+        regex         = "(.+)"
+        target_label  = "host"
+      }
+      rule {
+        source_labels = ["__syslog_message_app_name"]
+        target_label  = "app"
+      }
+      rule {
+        source_labels = ["__syslog_message_severity"]
+        target_label  = "level"
+      }
+    }
+
+    loki.source.syslog "zigbee" {
+      listener {
+        address       = "0.0.0.0:1516"
+        protocol      = "udp"
+        syslog_format = "rfc3164"
+        labels        = { job = "zigbee", protocol = "udp" }
+      }
+      relabel_rules = loki.relabel.zigbee.rules
+      forward_to    = [loki.write.default.receiver]
+    }
+
     loki.write "default" {
       endpoint {
         url = "http://loki-gateway.loki.svc.cluster.local/loki/api/v1/push"
@@ -172,6 +207,9 @@ spec:
               protocol: TCP
             - name: router-udp
               containerPort: 1515
+              protocol: UDP
+            - name: zigbee-udp
+              containerPort: 1516
               protocol: UDP
             - name: http
               containerPort: 12345
@@ -224,4 +262,8 @@ spec:
     - name: router-udp
       port: 514
       targetPort: router-udp
+      protocol: UDP
+    - name: zigbee-udp
+      port: 1516
+      targetPort: zigbee-udp
       protocol: UDP
