@@ -3,6 +3,12 @@ kind: Application
 metadata:
   name: argocd
   namespace: argocd
+  annotations:
+    # charts/argocd/resources.yaml holds PARTIAL Deployment/StatefulSet manifests (only the
+    # resources field). Argo CD 3.6 turned on server-side diff for ServerSideApply apps, and
+    # it compares a partial manifest as if it were the whole object, so the app sat
+    # OutOfSync forever. The classic diff handles partial manifests correctly.
+    argocd.argoproj.io/compare-options: ServerSideDiff=false
 spec:
   destination:
     namespace: argocd
