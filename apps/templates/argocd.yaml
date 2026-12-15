@@ -3,6 +3,13 @@ kind: Application
 metadata:
   name: argocd
   namespace: argocd
+  annotations:
+    # charts/argocd/resources.yaml holds PARTIAL manifests (only the resources field of
+    # repo-server and the application controller), applied per resource with server-side
+    # apply. Argo CD 3.6 removed the structured-merge diff that understood them; the legacy
+    # diff compares against the install's last-applied annotation and shows every other
+    # field as deleted. Server-side diff (a dry-run apply) gets them right.
+    argocd.argoproj.io/compare-options: ServerSideDiff=true
 spec:
   destination:
     namespace: argocd
@@ -12,19 +19,6 @@ spec:
     path: charts/argocd
     repoURL: {{ .Values.spec.source.repoURL }}
     targetRevision:  {{ .Values.spec.source.targetRevision }}
-  # charts/argocd/resources.yaml holds PARTIAL manifests for these two (only the resources
-  # field); the rest of each object comes from the upstream install.yaml. Argo CD 3.6 removed
-  # the structured-merge diff that understood that, so compare only the fields this app owns:
-  # ignore everything managed by the install (kubectl), the controllers and rollout restarts.
-  ignoreDifferences:
-  - group: apps
-    kind: Deployment
-    name: argocd-repo-server
-    managedFieldsManagers: [kubectl, kubectl-last-applied, kubectl-client-side-apply, kubectl-rollout, kube-controller-manager]
-  - group: apps
-    kind: StatefulSet
-    name: argocd-application-controller
-    managedFieldsManagers: [kubectl, kubectl-last-applied, kubectl-client-side-apply, kubectl-rollout, kube-controller-manager]
   syncPolicy:
     automated:
       prune: true
@@ -33,5 +27,4 @@ spec:
     - CreateNamespace=true
     - PrunePropagationPolicy=foreground
     - PruneLast=true
-    - RespectIgnoreDifferences=true
     managedNamespaceMetadata:
