@@ -19,6 +19,10 @@ cloudflare-tunnel:
         service: http://birdnet-go.birdnet-go:80
       - hostname: dawarich.frost.haus
         service: https://dawarich.frost.haus:443
+      # Cloudflare Access signs people in through Pocket ID, so Cloudflare and
+      # browsers away from home must reach it. Passkey-only: nothing to brute-force.
+      - hostname: pocket-id.frost.haus
+        service: https://pocket-id.frost.haus:443
       - hostname: "*.frost.haus"
         service: http_status:404
       # ^^^ This rule matches any traffic which didn't match a previous rule, and responds with HTTP 200. Leave it at the end
