@@ -7,6 +7,9 @@ metadata:
     # Login via TinyAuth -> Pocket ID. Traefik runs the ingress-nginx provider,
     # which turns auth-url into a forwardAuth middleware (router.middlewares is ignored).
     nginx.ingress.kubernetes.io/auth-url: http://tinyauth.tinyauth.svc.cluster.local/api/auth/traefik
+    # The nginx-style auth request doesn't pass the browser's User-Agent, so TinyAuth
+    # answers 401 instead of redirecting; Traefik then sends the browser here.
+    nginx.ingress.kubernetes.io/auth-signin: https://tinyauth.frost.haus/login?login_for=app&redirect_uri=$scheme://$best_http_host$escaped_request_uri
 spec:
   ingressClassName: nginx
   tls:
