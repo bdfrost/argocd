@@ -46,10 +46,13 @@ application-controller and repo-server (see below).
 
 - **Upgrades are manual.** Renovate doesn't see a CLI Helm release. Read the release
   notes first (CRD changes), then run
-  `helm upgrade metallb metallb/metallb --version <new> -n metallb-system --set frrk8s.enabled=false --set speaker.frr.enabled=false`
+  `helm upgrade metallb metallb/metallb --version <new> -n metallb-system --set frrk8s.enabled=false --set speaker.frr.enabled=false --set controller.resources.requests.memory=150Mi --set controller.resources.requests.cpu=10m`
   and update the version in this file. Upgraded 0.14.9 → 0.16.2 on Dec 15 2026 with no
   dropped requests (0.14.x's CRDs are invalid on k8s 1.36 for BGPPeers). From 0.16 the
-  chart defaults to the frr-k8s BGP backend, hence the two flags: L2 needs neither.
+  chart defaults to the frr-k8s BGP backend, hence the two frr flags: L2 needs neither.
+  The controller requests (added Dec 16 2026, revision 3) come from KRR: it peaked at
+  ~131Mi with no request, so the scheduler counted it as zero. Keep them on every upgrade;
+  a plain `--set` without them drops them.
 - **Edit the pool in [`bootstrap/metallb-config.yaml`](bootstrap/metallb-config.yaml),
   then apply it.** Don't use `kubectl edit`: `192.168.100.20` (NAS syslog) was added
   that way and existed only in the live object until Dec 14 2026. Check that the file
