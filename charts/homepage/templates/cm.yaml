@@ -572,6 +572,10 @@ data:
             icon: dozzle.png
             href: https://dozzle.frost.haus
             description: Live container logs
+        - Pocket ID:
+            icon: pocket-id.png
+            href: https://pocket-id.frost.haus
+            description: Single sign-on (passkeys)
     - Proxmox & Cluster:
         - Proxmox VE:
             icon: proxmox.png

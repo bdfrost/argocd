@@ -334,6 +334,20 @@ data:
         "slack"
       ]
     }
+  pocket-id.json: |-
+    {
+      "name": "Pocket ID",
+      "type": "http",
+      "url": "https://pocket-id.frost.haus/healthz",
+      "interval": 60,
+      "max_retries": 2,
+      "accepted_statuscodes": [
+        "200-299"
+      ],
+      "notification_names": [
+        "slack"
+      ]
+    }
   dozzle.json: |-
     {
       "name": "Dozzle",

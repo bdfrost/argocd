@@ -1,0 +1,11 @@
+name: pocket-id
+targetPort: 1411
+# Passkeys are bound to this exact host name: changing it later makes every
+# registered passkey stop working, so pick it once.
+host: pocket-id.frost.haus
+
+image:
+  repository: ghcr.io/pocket-id/pocket-id
+  # renovate: datasource=docker depName=ghcr.io/pocket-id/pocket-id
+  tag: "v3.1.0"
+  pullPolicy: IfNotPresent
