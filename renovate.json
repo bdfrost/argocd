@@ -56,6 +56,11 @@
       "enabled": false
     },
     {
+      "description": "simplefin-dashboard is a private ghcr image that Renovate has no credentials for (it only flags a failed lookup). It's pinned to a digest in charts/simplefin/values.yaml and updated by hand.",
+      "matchPackageNames": ["ghcr.io/bdfrost/simplefin-dashboard"],
+      "enabled": false
+    },
+    {
       "description": "Majors stay manual for review",
       "matchUpdateTypes": ["major"],
       "automerge": false

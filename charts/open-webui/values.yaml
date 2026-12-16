@@ -45,6 +45,16 @@ open-webui:
     labels:
       app: open-webui
       kubernetes.io/name: open-webui
+  # Pipelines: Open WebUI's plugin server (Python filters, function calling, custom
+  # model wrappers), on by default in the chart; Open WebUI lists it as an OpenAI-style
+  # connection. None are installed here. Upstream publishes no version tags (only
+  # main and git-<sha>), so pin main to a digest: Renovate opens a digest PR when main
+  # moves, and digest updates automerge.
+  pipelines:
+    image:
+      repository: ghcr.io/open-webui/pipelines
+      tag: "main@sha256:b48e9bc338ce2be0acfbeff01810db72408a12f07739f9e3879c1f2b00952d6e"
+      pullPolicy: IfNotPresent
   websocket:
     redis:
       image:
