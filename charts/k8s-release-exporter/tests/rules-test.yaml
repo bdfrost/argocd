@@ -1,0 +1,157 @@
+# promtool unit tests for the homelab.kubernetes rules. Run ./test-rules.sh from this
+# directory. promtool starts every test at Unix time 0, so "now" is about an hour after
+# Jan 1 1970: real 2027 EOL dates are "in the future", and 1800 (00:30 that day) stands in
+# for an EOL that has passed.
+rule_files: [/tmp/homelab-rules.yaml]
+evaluation_interval: 1m
+tests:
+  # Brian's example: 1.37 is out, cluster on 1.35 (supported until Feb 28 2027). Dec 16 2026.
+  - name: two behind -> Behind only
+    interval: 1m
+    input_series:
+      - series: 'kubernetes_build_info{job="apiserver",instance="10.0.0.1:6443",git_version="v1.35.12",minor="35"}'
+        values: '1x120'
+      - series: 'k8s_release_latest_minor{version="v1.37.4"}'
+        values: '37x120'
+      - series: 'k8s_release_cycle_minor{cycle="1.35"}'
+        values: '35x120'
+      - series: 'k8s_release_cycle_minor{cycle="1.37"}'
+        values: '37x120'
+      - series: 'k8s_release_cycle_eol_timestamp_seconds{cycle="1.35"}'
+        values: '1803772800x120'
+      - series: 'k8s_release_last_success_timestamp_seconds'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: KubernetesVersionBehind
+        exp_alerts: []
+      - eval_time: 61m
+        alertname: KubernetesVersionBehind
+        exp_alerts:
+          - exp_labels: {severity: warning, cycle: "1.35"}
+            exp_annotations:
+              summary: "Kubernetes 1.35 is 2 minor versions behind the latest release"
+              description: "The newest stable release is v1.37.4. 1.35 is still supported until Feb 28, 2027. Plan the upgrade, one minor per kubeadm hop: https://kubernetes.io/releases/"
+      - eval_time: 61m
+        alertname: KubernetesVersionEOL
+        exp_alerts: []
+      - eval_time: 61m
+        alertname: KubernetesVersionDataMissing
+        exp_alerts: []
+
+  # Today's cluster per Dec 15 commits: 1.36, one behind. Nothing fires.
+  - name: one behind -> quiet
+    input_series:
+      - series: 'kubernetes_build_info{job="apiserver",git_version="v1.36.8"}'
+        values: '1x120'
+      - series: 'k8s_release_latest_minor{version="v1.37.4"}'
+        values: '37x120'
+      - series: 'k8s_release_cycle_minor{cycle="1.36"}'
+        values: '36x120'
+      - series: 'k8s_release_cycle_eol_timestamp_seconds{cycle="1.36"}'
+        values: '1814140800x120'
+      - series: 'k8s_release_last_success_timestamp_seconds'
+        values: '0x120'
+    alert_rule_test:
+      - {eval_time: 90m, alertname: KubernetesVersionBehind, exp_alerts: []}
+      - {eval_time: 90m, alertname: KubernetesVersionEOL, exp_alerts: []}
+      - {eval_time: 90m, alertname: KubernetesVersionDataMissing, exp_alerts: []}
+
+  # 1.35 still running the day after its EOL (Mar 1 2027), 1.37 still newest.
+  - name: past EOL -> EOL (Behind too; Alertmanager inhibits it)
+    input_series:
+      - series: 'kubernetes_build_info{job="apiserver",git_version="v1.35.12"}'
+        values: '1x120'
+      - series: 'k8s_release_latest_minor{version="v1.37.9"}'
+        values: '37x120'
+      - series: 'k8s_release_cycle_minor{cycle="1.35"}'
+        values: '35x120'
+      - series: 'k8s_release_cycle_eol_timestamp_seconds{cycle="1.35"}'
+        values: '1800x120'
+      - series: 'k8s_release_last_success_timestamp_seconds'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 91m
+        alertname: KubernetesVersionEOL
+        exp_alerts:
+          - exp_labels: {severity: warning, cycle: "1.35"}
+            exp_annotations:
+              summary: "Kubernetes 1.35 is past end of life"
+              description: "1.35 stopped getting patches on Jan 1, 1970. The newest stable release is v1.37.9. https://kubernetes.io/releases/"
+      - eval_time: 91m
+        alertname: KubernetesVersionBehind
+        exp_alerts:
+          - exp_labels: {severity: warning, cycle: "1.35"}
+            exp_annotations:
+              summary: "Kubernetes 1.35 is 2 minor versions behind the latest release"
+              description: "The newest stable release is v1.37.9. 1.35 is still supported until Jan 1, 1970. Plan the upgrade, one minor per kubeadm hop: https://kubernetes.io/releases/"
+
+  # Mid-upgrade: one control plane on 1.36 while the others are still 1.35. 1.38 is out.
+  - name: mixed versions during an upgrade
+    input_series:
+      - series: 'kubernetes_build_info{job="apiserver",instance="c1",git_version="v1.36.8"}'
+        values: '1x120'
+      - series: 'kubernetes_build_info{job="apiserver",instance="c2",git_version="v1.35.12"}'
+        values: '1x120'
+      - series: 'kubernetes_build_info{job="kubelet",instance="n1",git_version="v1.30.0"}'
+        values: '1x120'
+      - series: 'k8s_release_latest_minor{version="v1.38.0"}'
+        values: '38x120'
+      - series: 'k8s_release_cycle_minor{cycle="1.35"}'
+        values: '35x120'
+      - series: 'k8s_release_cycle_minor{cycle="1.36"}'
+        values: '36x120'
+      - series: 'k8s_release_cycle_minor{cycle="1.30"}'
+        values: '30x120'
+      - series: 'k8s_release_cycle_eol_timestamp_seconds{cycle="1.35"}'
+        values: '1803772800x120'
+      - series: 'k8s_release_cycle_eol_timestamp_seconds{cycle="1.36"}'
+        values: '1814140800x120'
+      - series: 'k8s_release_last_success_timestamp_seconds'
+        values: '0x120'
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: KubernetesVersionBehind
+        exp_alerts:
+          - exp_labels: {severity: warning, cycle: "1.35"}
+            exp_annotations:
+              summary: "Kubernetes 1.35 is 3 minor versions behind the latest release"
+              description: "The newest stable release is v1.38.0. 1.35 is still supported until Feb 28, 2027. Plan the upgrade, one minor per kubeadm hop: https://kubernetes.io/releases/"
+          - exp_labels: {severity: warning, cycle: "1.36"}
+            exp_annotations:
+              summary: "Kubernetes 1.36 is 2 minor versions behind the latest release"
+              description: "The newest stable release is v1.38.0. 1.36 is still supported until Jun 28, 2027. Plan the upgrade, one minor per kubeadm hop: https://kubernetes.io/releases/"
+
+  - name: exporter missing -> DataMissing
+    input_series:
+      - series: 'kubernetes_build_info{job="apiserver",git_version="v1.36.8"}'
+        values: '1x120'
+    alert_rule_test:
+      - eval_time: 61m
+        alertname: KubernetesVersionDataMissing
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Kubernetes version alerts have no data"
+              description: "Either charts/k8s-release-exporter hasn't fetched release data in 2 days (check its logs: `kubectl -n k8s-release-exporter logs deploy/k8s-release-exporter`), or the apiserver's version doesn't match any cycle it knows. KubernetesVersionBehind and KubernetesVersionEOL can't fire until this clears."
+      - {eval_time: 61m, alertname: KubernetesVersionBehind, exp_alerts: []}
+
+  - name: stale release data -> DataMissing
+    interval: 1h
+    input_series:
+      - series: 'kubernetes_build_info{job="apiserver",git_version="v1.36.8"}'
+        values: '1x60'
+      - series: 'k8s_release_latest_minor{version="v1.37.4"}'
+        values: '37x60'
+      - series: 'k8s_release_cycle_minor{cycle="1.36"}'
+        values: '36x60'
+      - series: 'k8s_release_last_success_timestamp_seconds'
+        values: '0x60'
+    alert_rule_test:
+      - eval_time: 50h
+        alertname: KubernetesVersionDataMissing
+        exp_alerts:
+          - exp_labels: {severity: warning}
+            exp_annotations:
+              summary: "Kubernetes version alerts have no data"
+              description: "Either charts/k8s-release-exporter hasn't fetched release data in 2 days (check its logs: `kubectl -n k8s-release-exporter logs deploy/k8s-release-exporter`), or the apiserver's version doesn't match any cycle it knows. KubernetesVersionBehind and KubernetesVersionEOL can't fire until this clears."

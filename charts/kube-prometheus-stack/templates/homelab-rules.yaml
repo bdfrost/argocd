@@ -134,3 +134,62 @@ spec:
           annotations:
             summary: "{{`{{ $labels.node }}`}} has {{`{{ $value | humanizePercentage }}`}} of its memory requested"
             description: "Pods on {{`{{ $labels.node }}`}} request {{`{{ $value | humanizePercentage }}`}} of its allocatable memory, so new or restarted pods may not fit. Check the weekly KRR report in #homelab for over-requested pods."
+    # Kubernetes version lifecycle. charts/k8s-release-exporter turns dl.k8s.io/release/stable.txt
+    # and endoflife.date into k8s_release_* metrics; the apiserver reports what's running in
+    # kubernetes_build_info. Two stages, as separate alerts (Prometheus's own "pending" only
+    # means "waiting out for:"):
+    #   KubernetesVersionBehind - 2+ minors behind the newest release: still supported, plan
+    #                             the upgrade (kubeadm moves one minor per hop).
+    #   KubernetesVersionEOL    - the running minor is past end of life: no more patches.
+    # EOL inhibits Behind for the same cycle (alertManager.yaml), so only one posts.
+    - name: homelab.kubernetes
+      rules:
+        # Running minor as a number, labelled cycle="1.36". PromQL can't turn the apiserver's
+        # version label into a value, so it joins on the exporter's cycle list. Mid-upgrade
+        # the control planes report two cycles and both are evaluated.
+        - record: homelab:kubernetes_running_minor
+          expr: |
+            max by (cycle) (
+              label_replace(kubernetes_build_info{job="apiserver"}, "cycle", "$1", "git_version", "v([0-9]+\\.[0-9]+)\\..*")
+            )
+            * on (cycle) group_left()
+            max by (cycle) (k8s_release_cycle_minor)
+        - alert: KubernetesVersionBehind
+          expr: scalar(max(k8s_release_latest_minor)) - homelab:kubernetes_running_minor >= 2
+          # Rides out an apiserver restart or an upgrade in progress.
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kubernetes {{`{{ $labels.cycle }}`}} is {{`{{ $value }}`}} minor versions behind the latest release"
+            description: >-
+              {{`The newest stable release is {{ with query "k8s_release_latest_minor" }}{{ (index . 0).Labels.version }}{{ end }}.
+              {{ $labels.cycle }} is still supported until {{ with printf "max(k8s_release_cycle_eol_timestamp_seconds{cycle='%s'})" $labels.cycle | query }}{{ (. | first | value | toTime).Format "Jan 2, 2006" }}{{ end }}.
+              Plan the upgrade, one minor per kubeadm hop: https://kubernetes.io/releases/`}}
+        - alert: KubernetesVersionEOL
+          expr: |
+            time() >= (
+              max by (cycle) (k8s_release_cycle_eol_timestamp_seconds)
+              and on (cycle) homelab:kubernetes_running_minor
+            )
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kubernetes {{`{{ $labels.cycle }}`}} is past end of life"
+            description: >-
+              {{`{{ $labels.cycle }} stopped getting patches on {{ ($value | toTime).Format "Jan 2, 2006" }}.
+              The newest stable release is {{ with query "k8s_release_latest_minor" }}{{ (index . 0).Labels.version }}{{ end }}. https://kubernetes.io/releases/`}}
+        # Without fresh release data, or if the running cycle doesn't match any cycle the
+        # exporter knows, the two rules above go quiet instead of firing. This says so.
+        - alert: KubernetesVersionDataMissing
+          expr: |
+            time() - max(k8s_release_last_success_timestamp_seconds) > 2 * 86400
+            or absent(k8s_release_last_success_timestamp_seconds)
+            or absent(homelab:kubernetes_running_minor)
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "Kubernetes version alerts have no data"
+            description: "Either charts/k8s-release-exporter hasn't fetched release data in 2 days (check its logs: `kubectl -n k8s-release-exporter logs deploy/k8s-release-exporter`), or the apiserver's version doesn't match any cycle it knows. KubernetesVersionBehind and KubernetesVersionEOL can't fire until this clears."
