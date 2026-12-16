@@ -1,0 +1,14 @@
+name: tinyauth
+targetPort: 3000
+
+pocketId:
+  url: https://pocket-id.frost.haus
+  # Client ID of the "TinyAuth" OIDC client in Pocket ID (not a secret; the
+  # secret is in templates/sealedsecret.yaml). Only the admins group may use it.
+  clientId: a93e622a-9272-428d-a781-2d44dc78c9f0
+
+image:
+  repository: ghcr.io/tinyauthapp/tinyauth
+  # renovate: datasource=docker depName=ghcr.io/tinyauthapp/tinyauth
+  tag: "v5.2.0"
+  pullPolicy: IfNotPresent

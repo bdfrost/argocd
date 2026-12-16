@@ -348,6 +348,20 @@ data:
         "slack"
       ]
     }
+  tinyauth.json: |-
+    {
+      "name": "TinyAuth",
+      "type": "http",
+      "url": "https://tinyauth.frost.haus/api/healthz",
+      "interval": 60,
+      "max_retries": 2,
+      "accepted_statuscodes": [
+        "200-299"
+      ],
+      "notification_names": [
+        "slack"
+      ]
+    }
   dozzle.json: |-
     {
       "name": "Dozzle",

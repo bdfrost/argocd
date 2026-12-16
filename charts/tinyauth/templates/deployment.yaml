@@ -1,0 +1,125 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+spec:
+  strategy:
+    type: Recreate
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      annotations:
+        reloader.stakater.com/auto: "true"
+    spec:
+      # The image runs as root by default; the tinyauth user it creates is 1000.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+      - name: {{ .Values.name }}
+        image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+        imagePullPolicy: {{ .Values.image.pullPolicy }}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities:
+            drop: ["ALL"]
+        ports:
+        - containerPort: {{ .Values.targetPort }}
+          name: http
+        env:
+        - name: TZ
+          value: America/Chicago
+        - name: TINYAUTH_APPURL
+          value: https://tinyauth.frost.haus
+        # Sets the session cookie on .frost.haus, so one login covers every protected app.
+        - name: TINYAUTH_AUTH_SUBDOMAINSENABLED
+          value: "true"
+        - name: TINYAUTH_AUTH_SECURECOOKIE
+          value: "true"
+        # Seven days; logging in again is one passkey tap.
+        - name: TINYAUTH_AUTH_SESSIONEXPIRY
+          value: "604800"
+        # ACLs would come from Kubernetes labels and need RBAC; access is decided
+        # by the Pocket ID client's allowed group instead.
+        - name: TINYAUTH_LABELPROVIDER
+          value: none
+        - name: TINYAUTH_ANALYTICS_ENABLED
+          value: "false"
+        # Skip TinyAuth's own login form and go straight to Pocket ID.
+        - name: TINYAUTH_OAUTH_AUTOREDIRECT
+          value: pocketid
+        - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_NAME
+          value: Pocket ID
+        - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_CLIENTID
+          value: {{ .Values.pocketId.clientId }}
+        - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_AUTHURL
+          value: {{ .Values.pocketId.url }}/authorize
+        - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_TOKENURL
+          value: {{ .Values.pocketId.url }}/api/oidc/token
+        - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_USERINFOURL
+          value: {{ .Values.pocketId.url }}/api/oidc/userinfo
+        - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_REDIRECTURL
+          value: https://tinyauth.frost.haus/api/oauth/callback/pocketid
+        - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_SCOPES
+          value: openid email profile groups
+        envFrom:
+        - secretRef:
+            name: tinyauth-secrets
+        # startup: up to 10 min for a slow first start (DB migrations on the NAS).
+        # liveness: restart after 5 min without an answer, long enough to ride out an iSCSI stall.
+        startupProbe:
+          httpGet:
+            path: /api/healthz
+            port: http
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /api/healthz
+            port: http
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /api/healthz
+            port: http
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 10
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+        volumeMounts:
+        - name: data
+          mountPath: /data
+      volumes:
+      - name: data
+        persistentVolumeClaim:
+          claimName: {{ .Values.name }}-config-pvc
+---
+# Sessions (SQLite), so a pod restart doesn't log everyone out.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ .Values.name }}-config-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: synology-csi-iscsi-delete
+  resources:
+    requests:
+      storage: 1Gi
