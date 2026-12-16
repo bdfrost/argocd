@@ -4,6 +4,9 @@ metadata:
   name: {{ .Values.name }}
   annotations:
     cert-manager.io/cluster-issuer: letsencrypt
+    # Login via TinyAuth -> Pocket ID. Traefik runs the ingress-nginx provider,
+    # which turns auth-url into a forwardAuth middleware (router.middlewares is ignored).
+    nginx.ingress.kubernetes.io/auth-url: http://tinyauth.tinyauth.svc.cluster.local/api/auth/traefik
 spec:
   ingressClassName: nginx
   tls:
