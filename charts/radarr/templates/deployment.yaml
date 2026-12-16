@@ -24,6 +24,39 @@ spec:
         {{- end }}
         ports:
         - containerPort: {{ .Values.targetPort }}
+        # Host header: Radarr answers a bare pod IP with "400 Invalid Hostname".
+        # startup: up to 10 min for a slow first start (DB migrations on the NAS).
+        # liveness: restart after 5 min without an answer, long enough to ride out an iSCSI stall.
+        startupProbe:
+          httpGet:
+            path: /ping
+            port: {{ .Values.targetPort }}
+            httpHeaders:
+            - name: Host
+              value: localhost
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /ping
+            port: {{ .Values.targetPort }}
+            httpHeaders:
+            - name: Host
+              value: localhost
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /ping
+            port: {{ .Values.targetPort }}
+            httpHeaders:
+            - name: Host
+              value: localhost
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 10
         env:
         - name: PGID
           value: "{{ .Values.pgid }}"

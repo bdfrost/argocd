@@ -8,6 +8,29 @@ open-webui:
       # CPU p95 4m, peak 5m (Dec 2026); 2 cores were reserved and idle
       cpu: 50m
       memory: 1Gi
+  # Same probe shape as the hand-written charts: up to 10 min to start, readiness
+  # checks the database too, liveness restarts only after 5 min without an answer.
+  startupProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 60
+  readinessProbe:
+    httpGet:
+      path: /health/db
+      port: http
+    periodSeconds: 15
+    timeoutSeconds: 5
+    failureThreshold: 3
+  livenessProbe:
+    httpGet:
+      path: /health
+      port: http
+    periodSeconds: 30
+    timeoutSeconds: 10
+    failureThreshold: 10
   ollama:
     enabled: false
   ollamaUrls:

@@ -33,6 +33,39 @@ spec:
         {{- end }}
         ports:
         - containerPort: {{ .Values.targetPort }}
+        # Host header: homepage rejects any host not in HOMEPAGE_ALLOWED_HOSTS (the probe would send the pod IP).
+        # startup: up to 10 min for a slow first start (DB migrations on the NAS).
+        # liveness: restart after 5 min without an answer, long enough to ride out an iSCSI stall.
+        startupProbe:
+          httpGet:
+            path: /api/healthcheck
+            port: {{ .Values.targetPort }}
+            httpHeaders:
+            - name: Host
+              value: homepage.frost.haus
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /api/healthcheck
+            port: {{ .Values.targetPort }}
+            httpHeaders:
+            - name: Host
+              value: homepage.frost.haus
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /api/healthcheck
+            port: {{ .Values.targetPort }}
+            httpHeaders:
+            - name: Host
+              value: homepage.frost.haus
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 10
         env:
         - name: HOMEPAGE_VAR_ARGOCD_APIKEY
           valueFrom:

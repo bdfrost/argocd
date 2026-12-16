@@ -21,6 +21,29 @@ spec:
         imagePullPolicy: {{ .Values.image.pullPolicy }}
         ports:
         - containerPort: {{ .Values.targetPort }}
+        # startup: up to 10 min for a slow first start (DB migrations on the NAS).
+        # liveness: restart after 5 min without an answer, long enough to ride out an iSCSI stall.
+        startupProbe:
+          httpGet:
+            path: /healthcheck
+            port: {{ .Values.targetPort }}
+          periodSeconds: 10
+          timeoutSeconds: 5
+          failureThreshold: 60
+        readinessProbe:
+          httpGet:
+            path: /healthcheck
+            port: {{ .Values.targetPort }}
+          periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 3
+        livenessProbe:
+          httpGet:
+            path: /healthcheck
+            port: {{ .Values.targetPort }}
+          periodSeconds: 30
+          timeoutSeconds: 10
+          failureThreshold: 10
         env:
         - name: DOZZLE_LEVEL
           value: info
