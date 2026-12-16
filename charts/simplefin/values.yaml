@@ -4,6 +4,9 @@ targetPort: 8000
 image:
   repository: ghcr.io/bdfrost/simplefin-dashboard
   # renovate: datasource=docker depName=ghcr.io/bdfrost/simplefin-dashboard enabled=false
-  # No public release/tag source is currently available; update this deliberately.
-  tag: "latest"
-  pullPolicy: Always
+  # Private image whose only tag is `latest`, so it's pinned to a digest: a pod restart
+  # no longer silently picks up a new build, and a rollback is a one-line revert.
+  # To update: push a new build, then copy its digest here (`crane digest
+  # ghcr.io/bdfrost/simplefin-dashboard:latest`, or the imageID of a pod that pulled it).
+  tag: "latest@sha256:20d0d7ca7ca7b6442542b47e2285fdbe88ee44c68155c52365c6ad7e3d167281"
+  pullPolicy: IfNotPresent
