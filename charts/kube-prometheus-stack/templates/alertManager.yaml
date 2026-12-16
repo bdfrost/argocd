@@ -28,13 +28,22 @@ spec:
     groupInterval: 5m
     repeatInterval: 24h
     routes:
-    # Watchdog always fires (dead-man's switch) and InfoInhibitor only feeds inhibition;
-    # without this they'd post to Slack every repeat_interval forever
+    # Dead-man's switch: Watchdog always fires, so Alertmanager pings healthchecks.io
+    # about every 2 minutes. When the pings stop (cluster, network, NAS, power or
+    # Alertmanager itself down), healthchecks.io alerts from outside the house.
+    # The check there is set to a 5m period and 10m grace.
+    - receiver: healthchecks
+      groupWait: 0s
+      groupInterval: 1m
+      repeatInterval: 2m
+      matchers:
+      - name: alertname
+        value: Watchdog
+    # InfoInhibitor only feeds inhibition; without this it would post to Slack forever.
     - receiver: "null"
       matchers:
       - name: alertname
-        matchType: "=~"
-        value: "Watchdog|InfoInhibitor"
+        value: InfoInhibitor
     # Pages. Every critical (rare: control plane, etcd, disks nearly full, RAID), plus the
     # warnings that mean a service is actually down or data is at risk. Chosen from the
     # Dec 3-13 2026 history: these fired about once a day in total, all real.
@@ -63,6 +72,12 @@ spec:
     equal: [namespace]
   receivers:
   - name: "null"
+  - name: healthchecks
+    webhookConfigs:
+    - urlSecret:
+        name: alertmanager-secrets
+        key: healthchecks_watchdog_url
+      sendResolved: false
   - name: alerts
     slackConfigs:
     - apiURL:
