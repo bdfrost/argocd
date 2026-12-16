@@ -11,6 +11,9 @@ data:
   # "Log in via Pocket ID". Pocket ID only lets the admins group use this client,
   # and argocd-rbac-cm maps that group to role:admin. The local admin/bfrost
   # logins stay as the way in if Pocket ID is down.
+  # After adding or changing oidc.config, restart argocd-server: the session check
+  # builds its HTTPS client once at startup, and without a restart it keeps the old
+  # one and fails with "x509: certificate signed by unknown authority".
   oidc.config: |
     name: Pocket ID
     issuer: https://pocket-id.frost.haus
