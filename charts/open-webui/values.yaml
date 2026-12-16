@@ -1,6 +1,29 @@
 replicaCount: 1
 name: open-webui
 open-webui:
+  # "Continue with Pocket ID". Pocket ID only lets the admins group use the client;
+  # an existing account with the same email is linked rather than duplicated.
+  # Password login stays.
+  sso:
+    enabled: true
+    enableSignup: true
+    mergeAccountsByEmail: true
+    oidc:
+      enabled: true
+      clientId: open-webui
+      clientExistingSecret: open-webui-oidc
+      clientExistingSecretKey: client-secret
+      providerUrl: https://pocket-id.frost.haus/.well-known/openid-configuration
+      providerName: Pocket ID
+      scopes: openid email profile groups
+  extraEnvVars:
+    # The OAuth redirect URL is built from this.
+    - name: WEBUI_URL
+      value: https://open-webui.frost.haus
+    # Otherwise the OAuth settings are read from env only on first start and the
+    # copy saved in the database wins from then on.
+    - name: ENABLE_OAUTH_PERSISTENT_CONFIG
+      value: "false"
   resources:
     limits:
       memory: 2Gi

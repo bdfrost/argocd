@@ -11,6 +11,9 @@ data:
     g, argoproj:argo-rollouts-approvers, role:admin
     g, argoproj:argo-workflows-approvers, role:admin
     g, argoproj:argocd-approvers, role:admin
+    # Pocket ID group (groups claim), see oidc.config in argocd-cm.
+    g, admins, role:admin
   policy.default: role:readonly
+  scopes: "[groups]"
 
 

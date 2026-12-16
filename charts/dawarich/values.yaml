@@ -35,6 +35,12 @@ env:
   # http in-cluster. Points outside the US come back without a place name.
   PHOTON_API_HOST: photon.photon.svc.cluster.local
   PHOTON_API_USE_HTTPS: "false"
+  # "Sign in with Pocket ID" (OIDC_CLIENT_SECRET is in the sealed secret). Pocket ID
+  # only lets the admins group use the client; email/password login stays.
+  OIDC_ISSUER: https://pocket-id.frost.haus
+  OIDC_CLIENT_ID: dawarich
+  OIDC_REDIRECT_URI: https://dawarich.frost.haus/users/auth/openid_connect/callback
+  OIDC_PKCE_ENABLED: "true"
 
 resources:
   requests:

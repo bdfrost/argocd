@@ -10,6 +10,7 @@ resources:
 - argocd-cmd-params-cm.yaml
 - argocd-server-ingress.yaml
 - argocd-rbac-cm.yaml
+- argocd-oidc-sealedsecret.yaml
 # - rollouts-extension.yaml
 # More examples
 # - github.com/argoproj/argo-cd/manifests/

@@ -8,6 +8,16 @@ data:
   admin.enabled: 'true'
   statusbadge.enabled: 'true'
   url: https://argocd.frost.haus
+  # "Log in via Pocket ID". Pocket ID only lets the admins group use this client,
+  # and argocd-rbac-cm maps that group to role:admin. The local admin/bfrost
+  # logins stay as the way in if Pocket ID is down.
+  oidc.config: |
+    name: Pocket ID
+    issuer: https://pocket-id.frost.haus
+    clientID: argocd
+    clientSecret: $argocd-oidc-pocketid:clientSecret
+    requestedScopes: ["openid", "profile", "email", "groups"]
+    enablePKCEAuthentication: true
   configManagementPlugins: |
     - name: flux
       generate:
