@@ -55,6 +55,11 @@ open-webui:
       repository: ghcr.io/open-webui/pipelines
       tag: "main@sha256:b48e9bc338ce2be0acfbeff01810db72408a12f07739f9e3879c1f2b00952d6e"
       pullPolicy: IfNotPresent
+    # Its data PVC is ReadWriteOnce, and the chart's default RollingUpdate starts the new
+    # pod before stopping the old one: on another node it waits forever for the volume
+    # to detach (seen on the Dec 16 digest pin). Recreate stops the old pod first.
+    strategy:
+      type: Recreate
   websocket:
     redis:
       image:
