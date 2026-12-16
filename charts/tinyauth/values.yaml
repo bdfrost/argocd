@@ -7,6 +7,24 @@ pocketId:
   # secret is in templates/sealedsecret.yaml). Only the admins group may use it.
   clientId: a93e622a-9272-428d-a781-2d44dc78c9f0
 
+# Paths TinyAuth lets through without a login, per protected host (Go regex on
+# the cleaned path, query string excluded). Only paths the app itself guards with
+# an API key belong here, so nzb360, Homepage widgets, Kometa, Seerr and the apps'
+# calls to each other keep working. Hosts not listed are gated completely.
+pathAllow:
+  # /api needs X-Api-Key even with AuthenticationMethod=External; /ping is the
+  # health check; /feed is the iCal calendar (apikey in the query);
+  # /MediaCover serves posters to nzb360.
+  sonarr: '^/(api|ping|feed|MediaCover)(/|$)'
+  radarr: '^/(api|ping|feed|MediaCover)(/|$)'
+  chaptarr: '^/(api|ping|feed|MediaCover)(/|$)'
+  # Plus the Newznab/Torznab proxy (/<indexer id>/api) and grabs
+  # (/<indexer id>/download) that Sonarr/Radarr call, both keyed.
+  prowlarr: '^/(api|ping|[0-9]+/(api|download))(/|$)'
+  bazarr: '^/api(/|$)'
+  sabnzbd: '^/(sabnzbd/)?api(/|$)'
+  changedetection: '^/api/'
+
 image:
   repository: ghcr.io/tinyauthapp/tinyauth
   # renovate: datasource=docker depName=ghcr.io/tinyauthapp/tinyauth

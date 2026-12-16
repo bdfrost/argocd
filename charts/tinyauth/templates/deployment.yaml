@@ -71,6 +71,12 @@ spec:
           value: https://tinyauth.frost.haus/api/oauth/callback/pocketid
         - name: TINYAUTH_OAUTH_PROVIDERS_POCKETID_SCOPES
           value: openid email profile groups
+        {{- range $app, $regex := .Values.pathAllow }}
+        - name: TINYAUTH_APPS_{{ $app | upper }}_CONFIG_DOMAIN
+          value: {{ $app }}.frost.haus
+        - name: TINYAUTH_APPS_{{ $app | upper }}_PATH_ALLOW
+          value: {{ $regex | squote }}
+        {{- end }}
         envFrom:
         - secretRef:
             name: tinyauth-secrets
