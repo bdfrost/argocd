@@ -99,7 +99,7 @@ data:
     {
       "name": "Sonarr",
       "type": "http",
-      "url": "https://sonarr.frost.haus",
+      "url": "https://sonarr.frost.haus/ping",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -113,7 +113,7 @@ data:
     {
       "name": "Radarr",
       "type": "http",
-      "url": "https://radarr.frost.haus",
+      "url": "https://radarr.frost.haus/ping",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -127,7 +127,7 @@ data:
     {
       "name": "Prowlarr",
       "type": "http",
-      "url": "https://prowlarr.frost.haus",
+      "url": "https://prowlarr.frost.haus/ping",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -155,7 +155,7 @@ data:
     {
       "name": "Bazarr",
       "type": "http",
-      "url": "https://bazarr.frost.haus",
+      "url": "http://bazarr.bazarr.svc.cluster.local/",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -169,7 +169,7 @@ data:
     {
       "name": "Chaptarr",
       "type": "http",
-      "url": "https://chaptarr.frost.haus",
+      "url": "https://chaptarr.frost.haus/ping",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -183,7 +183,7 @@ data:
     {
       "name": "SABnzbd",
       "type": "http",
-      "url": "https://sabnzbd.frost.haus",
+      "url": "https://sabnzbd.frost.haus/api?mode=version",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -211,7 +211,7 @@ data:
     {
       "name": "Prometheus",
       "type": "http",
-      "url": "https://prometheus.frost.haus",
+      "url": "http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090/-/healthy",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -225,7 +225,7 @@ data:
     {
       "name": "Alertmanager",
       "type": "http",
-      "url": "https://alertmanager.frost.haus",
+      "url": "http://kube-prometheus-stack-alertmanager.kube-prometheus-stack.svc.cluster.local:9093/-/healthy",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -366,7 +366,7 @@ data:
     {
       "name": "Dozzle",
       "type": "http",
-      "url": "https://dozzle.frost.haus",
+      "url": "http://dozzle.dozzle.svc.cluster.local/healthcheck",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -394,7 +394,7 @@ data:
     {
       "name": "SABnzbd TLS Certificate",
       "type": "http",
-      "url": "https://sabnzbd.frost.haus",
+      "url": "https://sabnzbd.frost.haus/api?mode=version",
       "interval": 3600,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -410,7 +410,7 @@ data:
     {
       "name": "changedetection.io",
       "type": "http",
-      "url": "https://changedetection.frost.haus",
+      "url": "http://changedetection.changedetection.svc.cluster.local/",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -494,7 +494,7 @@ data:
     {
       "name": "Cleanuparr",
       "type": "http",
-      "url": "https://cleanuparr.frost.haus",
+      "url": "http://cleanuparr.cleanuparr.svc.cluster.local/health",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -509,20 +509,6 @@ data:
       "name": "kagent",
       "type": "http",
       "url": "https://kagent-ui.frost.haus",
-      "interval": 60,
-      "max_retries": 2,
-      "accepted_statuscodes": [
-        "200-299"
-      ],
-      "notification_names": [
-        "slack"
-      ]
-    }
-  skooner.json: |-
-    {
-      "name": "Skooner",
-      "type": "http",
-      "url": "https://skooner.frost.haus",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -564,7 +550,7 @@ data:
     {
       "name": "Maintainerr",
       "type": "http",
-      "url": "https://maintainerr.frost.haus",
+      "url": "http://maintainerr.maintainerr.svc.cluster.local/",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -734,7 +720,7 @@ data:
     {
       "name": "Zigbee2MQTT",
       "type": "http",
-      "url": "https://zigbee2mqtt.frost.haus",
+      "url": "http://zigbee2mqtt.zigbee2mqtt.svc.cluster.local/",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -776,7 +762,7 @@ data:
     {
       "name": "ESPHome",
       "type": "http",
-      "url": "https://esphome.frost.haus",
+      "url": "http://esphome.esphome.svc.cluster.local/",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [
@@ -805,7 +791,7 @@ data:
     {
       "name": "Z-Wave JS UI",
       "type": "http",
-      "url": "https://zwave-js-ui.frost.haus",
+      "url": "http://zwave-js-ui.zwave-js-ui.svc.cluster.local/",
       "interval": 60,
       "max_retries": 2,
       "accepted_statuscodes": [

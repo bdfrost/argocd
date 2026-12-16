@@ -34,13 +34,8 @@ spec:
         # The add-on ran at debug, which floods the logs.
         - name: ZIGBEE2MQTT_CONFIG_ADVANCED_LOG_LEVEL
           value: info
-        # Without Home Assistant's ingress in front, the frontend needs its own
-        # login.
-        - name: ZIGBEE2MQTT_CONFIG_FRONTEND_AUTH_TOKEN
-          valueFrom:
-            secretKeyRef:
-              name: zigbee2mqtt-secrets
-              key: ZIGBEE2MQTT_CONFIG_FRONTEND_AUTH_TOKEN
+        # No frontend auth_token: the ingress is behind the TinyAuth login
+        # (charts/tinyauth/README.md), and one login is enough.
         readinessProbe:
           tcpSocket:
             port: http

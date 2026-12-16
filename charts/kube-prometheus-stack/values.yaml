@@ -6,6 +6,9 @@ kube-prometheus-stack:
       ingressClassName: nginx
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt
+        # Login via TinyAuth -> Pocket ID (see charts/tinyauth/README.md).
+        nginx.ingress.kubernetes.io/auth-url: http://tinyauth.tinyauth.svc.cluster.local/api/auth/traefik
+        nginx.ingress.kubernetes.io/auth-signin: https://tinyauth.frost.haus/login?login_for=app&redirect_uri=$scheme://$best_http_host$escaped_request_uri
       hosts:
         - alertmanager.frost.haus
       tls:   
@@ -80,6 +83,9 @@ kube-prometheus-stack:
       ingressClassName: nginx
       annotations:
         cert-manager.io/cluster-issuer: letsencrypt
+        # Login via TinyAuth -> Pocket ID (see charts/tinyauth/README.md).
+        nginx.ingress.kubernetes.io/auth-url: http://tinyauth.tinyauth.svc.cluster.local/api/auth/traefik
+        nginx.ingress.kubernetes.io/auth-signin: https://tinyauth.frost.haus/login?login_for=app&redirect_uri=$scheme://$best_http_host$escaped_request_uri
       hosts:
         - prometheus.frost.haus
       tls:   

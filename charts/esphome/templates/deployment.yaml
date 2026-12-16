@@ -35,9 +35,8 @@ spec:
       - name: {{ .Values.name }}
         image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
         imagePullPolicy: {{ .Values.image.pullPolicy }}
-        # Without Home Assistant's ingress in front, the dashboard needs its own
-        # login. It reads ESPHOME_USERNAME and ESPHOME_PASSWORD from the
-        # secret; passing them as flags put the password in the process list.
+        # No dashboard login of its own: the ingress is behind the TinyAuth login
+        # (charts/tinyauth/README.md), and one login is enough.
         args: ["dashboard", "/config"]
         ports:
         - name: http
@@ -45,9 +44,6 @@ spec:
         env:
         - name: TZ
           value: America/Chicago
-        envFrom:
-        - secretRef:
-            name: esphome-secrets
         readinessProbe:
           tcpSocket:
             port: http

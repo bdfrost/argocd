@@ -464,7 +464,8 @@ data:
                 url: https://traefik.frost.haus
               # Live traffic from Prometheus (HTTPS entrypoint, 5-minute rates).
               - type: prometheusmetric
-                url: https://prometheus.frost.haus
+                # In-cluster: the public name is behind the TinyAuth login.
+                url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
                 refreshInterval: 30000
                 metrics:
                   - label: Requests
@@ -497,10 +498,6 @@ data:
             href: http://192.168.100.250:5000
             description: DS1817+ · iSCSI & NFS storage
             ping: 192.168.100.250
-        - Skooner:
-            icon: kubernetes.png
-            href: https://skooner.frost.haus
-            description: Kubernetes dashboard
         - DNS 1:
             icon: technitium.png
             href: http://192.168.100.41:5380
@@ -543,7 +540,7 @@ data:
             description: Metrics & alert rules
             widget:
               type: prometheus
-              url: https://prometheus.frost.haus
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
         - Alertmanager:
             icon: alertmanager.png
             href: https://alertmanager.frost.haus
