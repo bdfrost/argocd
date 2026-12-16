@@ -47,6 +47,10 @@ spec:
         # Traefik sits in front, so read the client IP from X-Forwarded-For.
         - name: TRUST_PROXY
           value: "true"
+        # The version heartbeat to analytics.pocket-id.org is blocked by Technitium,
+        # and every failure logs a retry storm.
+        - name: ANALYTICS_DISABLED
+          value: "true"
         envFrom:
         - secretRef:
             name: pocket-id-secrets
