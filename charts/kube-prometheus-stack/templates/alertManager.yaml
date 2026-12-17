@@ -70,6 +70,14 @@ spec:
       matchType: "=~"
       value: "KubeDeploymentReplicasMismatch|KubeStatefulSetReplicasMismatch"
     equal: [namespace]
+  # Past end of life implies behind; post only the EOL alert for that cycle.
+  - sourceMatch:
+    - name: alertname
+      value: KubernetesVersionEOL
+    targetMatch:
+    - name: alertname
+      value: KubernetesVersionBehind
+    equal: [cycle]
   receivers:
   - name: "null"
   - name: healthchecks
