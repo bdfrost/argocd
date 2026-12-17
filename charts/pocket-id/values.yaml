@@ -7,5 +7,5 @@ host: pocket-id.frost.haus
 image:
   repository: ghcr.io/pocket-id/pocket-id
   # renovate: datasource=docker depName=ghcr.io/pocket-id/pocket-id
-  tag: "v3.1.0"
+  tag: "v3.2.0"
   pullPolicy: IfNotPresent
