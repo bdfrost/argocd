@@ -12,7 +12,7 @@ spec:
       containers:
       - name: scan-container
         # renovate: datasource=docker depName=alpine/curl
-        image: alpine/curl:8.23.0
+        image: alpine/curl:8.24.0
         env:
         - name: XPLEXTOKEN
           valueFrom:
@@ -38,7 +38,7 @@ spec:
       containers:
       - name: scan-container
         # renovate: datasource=docker depName=alpine/curl
-        image: alpine/curl:8.23.0
+        image: alpine/curl:8.24.0
         env:
         - name: XPLEXTOKEN
           valueFrom:
