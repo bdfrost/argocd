@@ -25,6 +25,6 @@ appVersion: "0.6.18"
 
 dependencies:
 - name: open-webui
-  version: 19.0.0
+  version: 19.3.0
   repository: oci://ghcr.io/open-webui/helm-charts
 
