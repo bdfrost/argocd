@@ -39,7 +39,7 @@ spec:
             # (kubectl -n kube-system get pod etcd-k8s-c1 -o
             # jsonpath='{.spec.containers[0].image}'); Renovate is told to leave it.
             - name: snapshot
-              image: registry.k8s.io/etcd:3.6.8-0
+              image: registry.k8s.io/etcd:3.7.0-0
               imagePullPolicy: IfNotPresent
               command:
                 - etcdctl
@@ -63,7 +63,7 @@ spec:
                   mountPath: /backup
             # Fails on a corrupt file (checks the snapshot's hash and reads every bucket).
             - name: verify
-              image: registry.k8s.io/etcd:3.6.8-0
+              image: registry.k8s.io/etcd:3.7.0-0
               imagePullPolicy: IfNotPresent
               command: [etcdutl, snapshot, status, /backup/etcd-snapshot.db, -w, table]
               volumeMounts:
