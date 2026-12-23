@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Values.name }}-script
+data:
+  shot.py: |
+{{ .Files.Get "files/shot.py" | indent 4 }}

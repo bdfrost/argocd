@@ -1,0 +1,93 @@
+{{- /* v1.49.0-noble -> 1.49.0: the pip package must match the image's bundled browsers. */ -}}
+{{- $pwVersion := .Values.image.tag | trimPrefix "v" | regexFind "^[0-9]+\\.[0-9]+\\.[0-9]+" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+spec:
+  strategy:
+    type: Recreate
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ .Values.name }}
+  template:
+    metadata:
+      labels:
+        app: {{ .Values.name }}
+      annotations:
+        # Pick up a new HA token without a manual restart.
+        reloader.stakater.com/auto: "true"
+    spec:
+      securityContext:
+        # pwuser, the image's own non-root user.
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+      initContainers:
+        # The image ships the browsers but not the Python package, so install it into a
+        # shared volume at the matching version instead of building our own image.
+        - name: pip-install
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            - sh
+            - -c
+            - pip install --quiet --no-cache-dir --target /pylib "playwright=={{ $pwVersion }}"
+          volumeMounts:
+            - name: pylib
+              mountPath: /pylib
+      containers:
+        - name: {{ .Values.name }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          # Idles until someone runs `shot` with kubectl exec.
+          command: ["sleep", "infinity"]
+          env:
+            - name: TZ
+              value: America/Chicago
+            - name: PYTHONPATH
+              value: /pylib
+            - name: PATH
+              value: /opt/shot:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+            - name: HA_URL
+              value: {{ .Values.haUrl | quote }}
+            - name: HA_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.name }}-ha-token
+                  key: token
+          resources:
+            requests:
+              cpu: 10m
+              memory: 64Mi
+            limits:
+              # Chromium rendering a busy dashboard peaks around 500 MB.
+              memory: 1536Mi
+          volumeMounts:
+            - name: pylib
+              mountPath: /pylib
+              readOnly: true
+            - name: shot
+              mountPath: /opt/shot
+            - name: shots
+              mountPath: /shots
+            # Chromium uses /dev/shm heavily; the container default is 64 MB.
+            - name: dshm
+              mountPath: /dev/shm
+      volumes:
+        - name: pylib
+          emptyDir: {}
+        - name: shot
+          configMap:
+            name: {{ .Values.name }}-script
+            defaultMode: 0755
+            items:
+              - key: shot.py
+                path: shot
+        - name: shots
+          emptyDir: {}
+        - name: dshm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 256Mi

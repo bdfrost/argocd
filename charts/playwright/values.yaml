@@ -1,0 +1,12 @@
+name: playwright
+
+image:
+  repository: mcr.microsoft.com/playwright/python
+  # The pip package is installed at startup at the version in this tag (v1.49.0-noble
+  # -> playwright==1.49.0), so a Renovate bump keeps package and bundled browsers in step.
+  # renovate: datasource=docker depName=mcr.microsoft.com/playwright/python versioning=loose
+  tag: "v1.49.0-noble"
+  pullPolicy: IfNotPresent
+
+# Home Assistant as seen from inside the cluster (Service port 80 -> 8123).
+haUrl: http://home-assistant.home-assistant.svc.cluster.local
