@@ -4,7 +4,7 @@ image:
   repository: ghcr.io/raydak-labs/configarr
   # The upstream project publishes semver tags without the v prefix.
   # renovate: datasource=docker depName=ghcr.io/raydak-labs/configarr
-  tag: "1.43.0"
+  tag: "1.43.1"
   pullPolicy: IfNotPresent
 
 # Dub languages that get a "Language: English + <X> Dub" penalty CF in Radarr
