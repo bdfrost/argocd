@@ -28,7 +28,7 @@ spec:
           limits:
             memory: 1Gi
         # renovate: datasource=docker depName=ghcr.io/maintainerr/maintainerr
-        image: ghcr.io/maintainerr/maintainerr:3.35.0
+        image: ghcr.io/maintainerr/maintainerr:3.36.0
         imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 6246
