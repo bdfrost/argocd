@@ -1,6 +1,6 @@
 dependencies:
 - name: uptime-kuma
   repository: https://helm.irsigler.cloud
-  version: 4.2.0
-digest: sha256:2f81d99d00925fac4a2597c5e5864e9298388952b31b8793dace5a47ff57c145
-generated: "2026-08-18T16:02:19.509241267Z"
+  version: 4.3.0
+digest: sha256:81bdf78c26185218e042862c6683dc504288ec11696505082c16098d70219095
+generated: "2026-12-30T15:53:51.6993209Z"
