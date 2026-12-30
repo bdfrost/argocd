@@ -30,3 +30,19 @@ patches:
       - op: add
         path: /spec/template/spec/priorityClassName
         value: system-node-critical
+  # The DS1817+ takes ~110-125 s to answer CreateSnapshot (cut at ~70 s, then
+  # ~45 s more before the API returns). At the chart's hard-coded 120 s the
+  # sidecar times out and retries nearly every time (Dec 30: 103 calls for 54
+  # snapshots), and each retry costs ~40 s more, all of it with the app's
+  # filesystem frozen by volume-snapshots' nightly-snapshot. 300 s lets the
+  # first call finish.
+  - target:
+      kind: StatefulSet
+      name: synology-csi-snapshotter
+    patch: |-
+      - op: test
+        path: /spec/template/spec/containers/0/args/1
+        value: --timeout=120s
+      - op: replace
+        path: /spec/template/spec/containers/0/args/1
+        value: --timeout=300s
