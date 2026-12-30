@@ -17,6 +17,7 @@ metadata:
 spec:
   schedule: {{ .Values.schedule | quote }}
   timeZone: Etc/UTC
+  suspend: {{ not .Values.nightly.enabled }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1

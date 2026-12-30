@@ -4,6 +4,7 @@ metadata:
   name: volume-snapshots-sync
 spec:
   schedule: "17 * * * *"
+  suspend: {{ not .Values.nightly.enabled }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3

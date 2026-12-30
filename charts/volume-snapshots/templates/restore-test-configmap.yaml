@@ -6,7 +6,7 @@ data:
   restore-test.sh: |
 {{ .Files.Get "files/restore-test.sh" | indent 4 }}
   restore-test.json: |
-    {{- dict "skipCopy" .Values.restoreTest.skipCopy "exclude" .Values.restoreTest.exclude | toJson | nindent 4 }}
+    {{- dict "skipCopy" .Values.backup.skipCopy "exclude" .Values.backup.exclude | toJson | nindent 4 }}
 ---
 # Mounted into each worker pod.
 apiVersion: v1

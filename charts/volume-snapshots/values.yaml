@@ -9,6 +9,9 @@ maxCount: 7
 # volume's filesystem while the NAS snapshots it. Unfrozen LUN snapshots of
 # busy volumes are often corrupt (Dec 2026: 4 of 10 plain vs 0 of 10 frozen).
 nightly:
+  # NAS snapshots, frozen (and the hourly volume-snapshots-sync audit of them).
+  # Replaced by backup below; kept, suspended, for a rollback.
+  enabled: true
   csiNamespace: synology-csi
   # Volumes snapshotted at once. Each one's writes pause for SETTLE plus the
   # snapshot time (about 1-2 min).
@@ -43,6 +46,8 @@ image:
 # KubeJobFailed, if any volume fails. 03:45 local is after the 08:30 UTC
 # snapshots in both CST (02:30) and CDT (03:30).
 restoreTest:
+  # Replaced by backup below; kept, suspended, for a rollback.
+  enabled: true
   schedule: "45 3 * * *"
   timeZone: America/Chicago
   # Volumes run one at a time. The first run copies everything; later runs
@@ -53,6 +58,22 @@ restoreTest:
   perVolumeStartTimeoutMinutes: 20
   jobTimeoutHours: 20
   cloneStorageClass: synology-csi-iscsi-delete
+
+# Nightly backup to Proxmox Backup Server (files/nightly-backup.sh), from a
+# btrfs snapshot taken inside each volume's filesystem: no freeze, no NAS
+# snapshot. Then restores every SQLite database from that backup and
+# quick_checks it. Fails the job (KubeJobFailed) if any volume fails, and
+# NightlyBackupMissing fires if no run has succeeded for 36 h.
+backup:
+  enabled: true
+  # 08:30 UTC, where nightly-snapshot ran.
+  schedule: "30 8 * * *"
+  parallel: 3
+  perVolumeTimeoutMinutes: 240
+  # A worker or holder pod not running after this is failed.
+  startTimeoutMinutes: 10
+  jobTimeoutHours: 12
+  holderImage: busybox:1.38
   pbs:
     repository: backups@pbs@pbs.frost.haus:ExternalUSB
     keep: --keep-daily 7 --keep-weekly 4 --keep-monthly 6
@@ -63,9 +84,8 @@ restoreTest:
     repository: debian
     # renovate: datasource=docker depName=debian versioning=loose
     tag: trixie-20261123-slim
-  # Still restore-tested nightly, but not copied: data that rebuilds itself
-  # (metrics, logs, models, geocoder index, caches) or rolls over on its own
-  # (Frigate recordings).
+  # Not backed up: data that rebuilds itself (metrics, logs, models, geocoder
+  # index, caches) or rolls over on its own (Frigate recordings).
   skipCopy:
     - kube-prometheus-stack/prometheus-kube-prometheus-stack-prometheus-db-prometheus-kube-prometheus-stack-prometheus-0
     - loki/storage-loki-0

@@ -6,6 +6,7 @@ metadata:
 spec:
   schedule: {{ $rt.schedule | quote }}
   timeZone: {{ $rt.timeZone }}
+  suspend: {{ not .Values.restoreTest.enabled }}
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 1
@@ -49,13 +50,13 @@ spec:
                 - name: START_TIMEOUT
                   value: {{ mul $rt.perVolumeStartTimeoutMinutes 60 | quote }}
                 - name: WORKER_IMAGE
-                  value: "{{ $rt.workerImage.repository }}:{{ $rt.workerImage.tag }}"
+                  value: "{{ .Values.backup.workerImage.repository }}:{{ .Values.backup.workerImage.tag }}"
                 - name: PBS_REPOSITORY
-                  value: {{ $rt.pbs.repository | quote }}
+                  value: {{ .Values.backup.pbs.repository | quote }}
                 - name: PBS_KEEP
-                  value: {{ $rt.pbs.keep | quote }}
+                  value: {{ .Values.backup.pbs.keep | quote }}
                 - name: PBS_SECRET
-                  value: {{ $rt.pbs.secretName | quote }}
+                  value: {{ .Values.backup.pbs.secretName | quote }}
               resources:
                 requests:
                   cpu: 10m

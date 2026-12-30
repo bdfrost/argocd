@@ -1,0 +1,215 @@
+{{- $b := .Values.backup }}
+# Nightly PVC backups to PBS from in-filesystem btrfs snapshots; see
+# files/nightly-backup.sh for why this replaced frozen NAS snapshots.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nightly-backup
+data:
+  nightly-backup.sh: |
+{{ .Files.Get "files/nightly-backup.sh" | indent 4 }}
+  backup.json: |
+    {{- dict "skipCopy" $b.skipCopy "exclude" $b.exclude | toJson | nindent 4 }}
+---
+# Mounted into each worker pod.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: nightly-backup-files
+data:
+  backup-worker.sh: |
+{{ .Files.Get "files/backup-worker.sh" | indent 4 }}
+binaryData:
+  # Proxmox archive keyring (from the proxmox-archive-keyring package on the
+  # PVE hosts), so the worker verifies the pbs-client repo without fetching
+  # keys at runtime.
+  proxmox-archive-keyring.pgp: {{ .Files.Get "files/proxmox-archive-keyring.pgp.b64" | trim }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: nightly-backup
+spec:
+  schedule: {{ $b.schedule | quote }}
+  timeZone: Etc/UTC
+  suspend: {{ not $b.enabled }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: {{ mul $b.jobTimeoutHours 3600 }}
+      # Keep a failed run until shortly before the next one, so KubeJobFailed
+      # stays up for the day and clears once a run passes.
+      ttlSecondsAfterFinished: 79200
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: nightly-backup-controller
+          annotations:
+            checksum/config: {{ printf "%s%s%s" (.Files.Get "files/nightly-backup.sh") (.Files.Get "files/backup-worker.sh") (toJson $b) | sha256sum }}
+        spec:
+          serviceAccountName: nightly-backup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+          containers:
+            - name: controller
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: [/bin/bash, /config/nightly-backup.sh]
+              env:
+                - name: NS
+                  valueFrom:
+                    fieldRef:
+                      fieldPath: metadata.namespace
+                - name: PREFIX
+                  value: {{ .Values.storageClassPrefix | quote }}
+                - name: CSI_NAMESPACE
+                  value: {{ .Values.nightly.csiNamespace | quote }}
+                - name: PARALLEL
+                  value: {{ $b.parallel | quote }}
+                - name: PER_VOLUME_TIMEOUT
+                  value: {{ mul $b.perVolumeTimeoutMinutes 60 | quote }}
+                - name: START_TIMEOUT
+                  value: {{ mul $b.startTimeoutMinutes 60 | quote }}
+                - name: WORKER_IMAGE
+                  value: "{{ $b.workerImage.repository }}:{{ $b.workerImage.tag }}"
+                - name: HOLDER_IMAGE
+                  value: {{ $b.holderImage | quote }}
+                - name: PBS_REPOSITORY
+                  value: {{ $b.pbs.repository | quote }}
+                - name: PBS_KEEP
+                  value: {{ $b.pbs.keep | quote }}
+                - name: PBS_SECRET
+                  value: {{ $b.pbs.secretName | quote }}
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: config
+                  mountPath: /config
+          volumes:
+            - name: config
+              configMap:
+                name: nightly-backup
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: nightly-backup
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: nightly-backup
+rules:
+  - apiGroups: [""]
+    resources: [persistentvolumeclaims]
+    verbs: [get, list]
+  - apiGroups: [storage.k8s.io]
+    resources: [volumeattachments]
+    verbs: [get, list]
+  # Holder pods, in the PVC's own namespace (a pod can only mount a PVC from
+  # its namespace), for volumes no app has mounted. This is broad, but no
+  # broader in effect than the exec right below, which is root on the nodes.
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list, watch, create, delete]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: nightly-backup
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: nightly-backup
+subjects:
+  - kind: ServiceAccount
+    name: nightly-backup
+    namespace: {{ .Release.Namespace }}
+---
+# Worker pods and their logs, in this namespace.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nightly-backup
+rules:
+  - apiGroups: [""]
+    resources: [pods/log, events]
+    verbs: [get, list]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nightly-backup
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nightly-backup
+subjects:
+  - kind: ServiceAccount
+    name: nightly-backup
+    namespace: {{ .Release.Namespace }}
+---
+# btrfs snapshot/delete runs through each node's synology-csi-node pod
+# (privileged, host at /host), so this exec right amounts to root on the
+# nodes. It's scoped to that namespace only.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: nightly-backup-host
+  namespace: {{ .Values.nightly.csiNamespace }}
+rules:
+  - apiGroups: [""]
+    resources: [pods]
+    verbs: [get, list]
+  - apiGroups: [""]
+    resources: [pods/exec]
+    verbs: [create]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: nightly-backup-host
+  namespace: {{ .Values.nightly.csiNamespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: nightly-backup-host
+subjects:
+  - kind: ServiceAccount
+    name: nightly-backup
+    namespace: {{ .Release.Namespace }}
+{{- if $b.enabled }}
+---
+# KubeJobFailed covers a run that fails; this covers runs that stop happening
+# (suspended, schedule broken, controller never starts).
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: nightly-backup
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: nightly-backup
+      rules:
+        - alert: NightlyBackupMissing
+          expr: |
+            time() - max(kube_cronjob_status_last_successful_time{namespace="{{ .Release.Namespace }}", cronjob="nightly-backup"}) > 36 * 3600
+            or
+            absent(kube_cronjob_status_last_successful_time{namespace="{{ .Release.Namespace }}", cronjob="nightly-backup"})
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            summary: "No successful nightly PVC backup in 36 h"
+            description: "CronJob {{ .Release.Namespace }}/nightly-backup hasn't succeeded for over 36 hours, so PBS has no fresh copy of the cluster's volumes. Check kubectl -n {{ .Release.Namespace }} get jobs and the last run's log."
+{{- end }}
