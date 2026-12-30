@@ -14,6 +14,6 @@ image:
   tag: "1.15.3"
   pullPolicy: IfNotPresent
 
-speedtestSchedule: "6,36 * * * *"
+speedtestSchedule: "6 5,17 * * *"  # 05:06 + 17:06 CT; each test moves ~2-3 GB each way at 2 Gbps
 adminName: Admin
 adminEmail: bfrost@brainboy.com
