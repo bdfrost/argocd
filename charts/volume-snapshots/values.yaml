@@ -11,7 +11,7 @@ maxCount: 7
 nightly:
   # NAS snapshots, frozen (and the hourly volume-snapshots-sync audit of them).
   # Replaced by backup below; kept, suspended, for a rollback.
-  enabled: true
+  enabled: false
   csiNamespace: synology-csi
   # Volumes snapshotted at once. Each one's writes pause for SETTLE plus the
   # snapshot time (about 1-2 min).
@@ -47,7 +47,7 @@ image:
 # snapshots in both CST (02:30) and CDT (03:30).
 restoreTest:
   # Replaced by backup below; kept, suspended, for a rollback.
-  enabled: true
+  enabled: false
   schedule: "45 3 * * *"
   timeZone: America/Chicago
   # Volumes run one at a time. The first run copies everything; later runs

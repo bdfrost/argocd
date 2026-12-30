@@ -6,8 +6,7 @@ metadata:
   labels:
     app.kubernetes.io/name: image-prune
 spec:
-  # Sundays 16:00 UTC (10:00 US Central): clear of the 08:30 UTC nightly
-  # snapshot and the 03:45 CT restore-test.
+  # Sundays 16:00 UTC (10:00 US Central), clear of the 08:30 UTC nightly-backup.
   schedule: "0 16 * * 0"
   concurrencyPolicy: Forbid
   successfulJobsHistoryLimit: 3
