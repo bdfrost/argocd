@@ -63,11 +63,18 @@ spec:
                 - sh
                 - -c
                 - |
-                  set -e
                   ep=unix:///run/containerd/containerd.sock
                   echo "$(hostname): before $(df -h / | awk 'NR==2 {print $3 " used, " $5}')"
-                  crictl --runtime-endpoint "$ep" --image-endpoint "$ep" rmi --prune
+                  # crictl's default 2 s timeout fails most removals once a
+                  # node has hundreds of images (k8s-n2 had 693), and it still
+                  # exits 0, so count the failures and fail the job on any.
+                  out=$(crictl --timeout 10m --runtime-endpoint "$ep" --image-endpoint "$ep" rmi --prune 2>&1)
+                  rc=$?
+                  failed=$(printf '%s\n' "$out" | grep -c 'RemoveImage from image service failed')
+                  printf '%s\n' "$out" | grep -v '^Deleted' | tail -5
+                  echo "$(hostname): deleted $(printf '%s\n' "$out" | grep -c '^Deleted'), failed $failed, crictl rc $rc"
                   echo "$(hostname): after  $(df -h / | awk 'NR==2 {print $3 " used, " $5}')"
+                  [ "$rc" -eq 0 ] && [ "$failed" -eq 0 ]
               resources:
                 requests:
                   cpu: 10m
