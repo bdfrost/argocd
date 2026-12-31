@@ -11,7 +11,7 @@ resources:
 
 image:
   repository: lscr.io/linuxserver/speedtest-tracker
-  tag: "1.15.3"
+  tag: "1.19.0"
   pullPolicy: IfNotPresent
 
 speedtestSchedule: "6 5,17 * * *"  # 05:06 + 17:06 CT; each test moves ~2-3 GB each way at 2 Gbps
