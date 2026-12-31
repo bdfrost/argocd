@@ -71,77 +71,77 @@ spec:
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  argocd_apikey
+              key: argocd_apikey
         - name: HOMEPAGE_VAR_BAZARR_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  bazarr_apikey
+              key: bazarr_apikey
         - name: HOMEPAGE_VAR_DNS1_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  dns1_apikey              
+              key: dns1_apikey
         - name: HOMEPAGE_VAR_DNS2_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  dns2_apikey              
+              key: dns2_apikey
         - name: HOMEPAGE_VAR_HOMEASSISTANT_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  homeassistant_apikey              
+              key: homeassistant_apikey
         - name: HOMEPAGE_VAR_OVERSEERR_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  overseerr_apikey              
+              key: overseerr_apikey
         - name: HOMEPAGE_VAR_PBS_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  pbs_apikey                          
+              key: pbs_apikey
         - name: HOMEPAGE_VAR_PROWLARR_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  prowlarr_apikey              
+              key: prowlarr_apikey
         - name: HOMEPAGE_VAR_PVE_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  pve_apikey              
+              key: pve_apikey
         - name: HOMEPAGE_VAR_RADARR_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  radarr_apikey              
+              key: radarr_apikey
         - name: HOMEPAGE_VAR_SABNZBD_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  sabnzbd_apikey              
+              key: sabnzbd_apikey
         - name: HOMEPAGE_VAR_SONARR_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  sonarr_apikey              
+              key: sonarr_apikey
         - name: HOMEPAGE_VAR_TRACEARR_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  tracearr_apikey              
+              key: tracearr_apikey
         - name: HOMEPAGE_VAR_TAUTULLI_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  tautulli_apikey
+              key: tautulli_apikey
         - name: HOMEPAGE_VAR_PLEX_APIKEY
           valueFrom:
             secretKeyRef:
               name: homepage-secrets
-              key:  x-plex-token
+              key: x-plex-token
         - name: HOMEPAGE_ALLOWED_HOSTS
           value: homepage.frost.haus, frost.haus, localhost
         volumeMounts:

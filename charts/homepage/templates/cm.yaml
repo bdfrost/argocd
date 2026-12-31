@@ -5,8 +5,9 @@ metadata:
   labels:
     app.kubernetes.io/name: {{ .Values.name }}
 data:
-  # The cluster has no Traefik or Gateway API CRDs; enabling them only logs
-  # "Error getting httproutes: 404" on every page load.
+  # Cards are written by hand below, nothing uses gethomepage.dev ingress annotations,
+  # so route discovery stays off. (Gateway API CRDs don't exist here: enabling
+  # gateway logs "Error getting httproutes: 404" on every page load.)
   kubernetes.yaml: |
     mode: cluster
     ingress: true
@@ -55,11 +56,16 @@ data:
         columns: 4
         header: true
         icon: mdi-chart-line
-      Proxmox & Cluster:
+      Proxmox:
+        style: row
+        columns: 2
+        header: true
+        icon: mdi-server
+      Kubernetes:
         style: row
         columns: 3
         header: true
-        icon: mdi-server
+        icon: mdi-kubernetes
     quicklaunch:
       searchDescriptions: true
       hideInternetSearch: false
@@ -388,10 +394,14 @@ data:
             icon: zigbee2mqtt.png
             href: https://zigbee2mqtt.frost.haus
             description: Zigbee network (SLZB-06)
+        # No web UI, and the MetalLB address doesn't answer ICMP (the old ping card was
+        # always red), so the status dot and CPU/RAM come from the pod instead.
         - openWakeWord:
             icon: mdi-microphone-message
             description: Assist wake word (Wyoming, no web UI)
-            ping: openwakeword.frost.haus
+            namespace: openwakeword
+            app: openwakeword
+            podSelector: app=openwakeword
         - Govee2MQTT:
             icon: mdi-lightbulb-group
             href: https://govee2mqtt.frost.haus
@@ -399,6 +409,9 @@ data:
         - rtl_433:
             icon: mdi-radio-tower
             description: 433/915 MHz sensors to MQTT (RTL-SDR, no web UI)
+            namespace: rtl433
+            app: rtl433
+            podSelector: app=rtl433
         - ESPHome:
             icon: esphome.png
             href: https://esphome.frost.haus
@@ -573,7 +586,7 @@ data:
             icon: pocket-id.png
             href: https://pocket-id.frost.haus
             description: Single sign-on (passkeys)
-    - Proxmox & Cluster:
+    - Proxmox:
         - Proxmox VE:
             icon: proxmox.png
             href: https://pve1.frost.haus:8006
@@ -594,26 +607,212 @@ data:
               username: root@pam!homepage.io
               password: "{{ "{{" }}HOMEPAGE_VAR_PBS_APIKEY{{ "}}" }}"
               fields: ["datastore_usage", "failed_tasks_24h", "cpu_usage", "memory_usage"]
+    # One card per node: control planes on the first row, workers on the second.
+    # The status line (CPU / RAM) comes from Proxmox; the tiles come from Prometheus.
+    # Control planes show etcd WAL fsync p99, the number that spikes when a host disk stalls.
+    # Each card links to that node in Grafana's Node Exporter dashboard.
+    - Kubernetes:
         - k8s-c1:
             icon: kubernetes.png
-            description: Control plane · 192.168.100.175
+            href: https://grafana.frost.haus/d/7d57716318ee0dddbac5a7f451fb7753/node-exporter-nodes?var-instance=192.168.100.175:9100
+            description: Control plane · etcd · 192.168.100.175
             proxmoxNode: pve1
             proxmoxVMID: 106
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
+              refreshInterval: 60000
+              metrics:
+              - label: Pods
+                query: count(kube_pod_info{node="k8s-c1"})
+                format:
+                  type: number
+              - label: Load 5m
+                query: node_load5 * on(instance) group_left(nodename) node_uname_info{nodename="k8s-c1"}
+                format:
+                  type: number
+                  options:
+                    maximumFractionDigits: 2
+              - label: Disk
+                query: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * on(instance) group_left(nodename) node_uname_info{nodename="k8s-c1"}
+                format:
+                  type: number
+                  suffix: "%"
+                  options:
+                    maximumFractionDigits: 0
+              - label: fsync p99
+                query: 1000 * histogram_quantile(0.99, sum by (le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{pod="etcd-k8s-c1"}[5m])))
+                format:
+                  type: number
+                  suffix: " ms"
+                  options:
+                    maximumFractionDigits: 1
+        - k8s-c2:
+            icon: kubernetes.png
+            href: https://grafana.frost.haus/d/7d57716318ee0dddbac5a7f451fb7753/node-exporter-nodes?var-instance=192.168.100.116:9100
+            description: Control plane · etcd · 192.168.100.116
+            proxmoxNode: pve2
+            proxmoxVMID: 120
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
+              refreshInterval: 60000
+              metrics:
+              - label: Pods
+                query: count(kube_pod_info{node="k8s-c2"})
+                format:
+                  type: number
+              - label: Load 5m
+                query: node_load5 * on(instance) group_left(nodename) node_uname_info{nodename="k8s-c2"}
+                format:
+                  type: number
+                  options:
+                    maximumFractionDigits: 2
+              - label: Disk
+                query: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * on(instance) group_left(nodename) node_uname_info{nodename="k8s-c2"}
+                format:
+                  type: number
+                  suffix: "%"
+                  options:
+                    maximumFractionDigits: 0
+              - label: fsync p99
+                query: 1000 * histogram_quantile(0.99, sum by (le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{pod="etcd-k8s-c2"}[5m])))
+                format:
+                  type: number
+                  suffix: " ms"
+                  options:
+                    maximumFractionDigits: 1
+        - k8s-c3:
+            icon: kubernetes.png
+            href: https://grafana.frost.haus/d/7d57716318ee0dddbac5a7f451fb7753/node-exporter-nodes?var-instance=192.168.100.122:9100
+            description: Control plane · etcd · 192.168.100.122
+            proxmoxNode: pve3
+            proxmoxVMID: 121
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
+              refreshInterval: 60000
+              metrics:
+              - label: Pods
+                query: count(kube_pod_info{node="k8s-c3"})
+                format:
+                  type: number
+              - label: Load 5m
+                query: node_load5 * on(instance) group_left(nodename) node_uname_info{nodename="k8s-c3"}
+                format:
+                  type: number
+                  options:
+                    maximumFractionDigits: 2
+              - label: Disk
+                query: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * on(instance) group_left(nodename) node_uname_info{nodename="k8s-c3"}
+                format:
+                  type: number
+                  suffix: "%"
+                  options:
+                    maximumFractionDigits: 0
+              - label: fsync p99
+                query: 1000 * histogram_quantile(0.99, sum by (le) (rate(etcd_disk_wal_fsync_duration_seconds_bucket{pod="etcd-k8s-c3"}[5m])))
+                format:
+                  type: number
+                  suffix: " ms"
+                  options:
+                    maximumFractionDigits: 1
         - k8s-n1:
             icon: kubernetes.png
+            href: https://grafana.frost.haus/d/7d57716318ee0dddbac5a7f451fb7753/node-exporter-nodes?var-instance=192.168.100.137:9100
             description: Worker · 192.168.100.137
             proxmoxNode: pve1
             proxmoxVMID: 100
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
+              refreshInterval: 60000
+              metrics:
+              - label: Pods
+                query: count(kube_pod_info{node="k8s-n1"})
+                format:
+                  type: number
+              - label: Load 5m
+                query: node_load5 * on(instance) group_left(nodename) node_uname_info{nodename="k8s-n1"}
+                format:
+                  type: number
+                  options:
+                    maximumFractionDigits: 2
+              - label: Disk
+                query: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * on(instance) group_left(nodename) node_uname_info{nodename="k8s-n1"}
+                format:
+                  type: number
+                  suffix: "%"
+                  options:
+                    maximumFractionDigits: 0
+              - label: Restarts 24h
+                query: round(sum(increase(kube_pod_container_status_restarts_total[24h]) * on(namespace, pod) group_left() kube_pod_info{node="k8s-n1"}) or vector(0))
+                format:
+                  type: number
         - k8s-n2:
             icon: kubernetes.png
-            description: Worker · 192.168.100.156
+            href: https://grafana.frost.haus/d/7d57716318ee0dddbac5a7f451fb7753/node-exporter-nodes?var-instance=192.168.100.156:9100
+            description: Worker · RTX 2070 · 192.168.100.156
             proxmoxNode: pve2
             proxmoxVMID: 104
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
+              refreshInterval: 60000
+              metrics:
+              - label: Pods
+                query: count(kube_pod_info{node="k8s-n2"})
+                format:
+                  type: number
+              - label: Load 5m
+                query: node_load5 * on(instance) group_left(nodename) node_uname_info{nodename="k8s-n2"}
+                format:
+                  type: number
+                  options:
+                    maximumFractionDigits: 2
+              - label: Disk
+                query: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * on(instance) group_left(nodename) node_uname_info{nodename="k8s-n2"}
+                format:
+                  type: number
+                  suffix: "%"
+                  options:
+                    maximumFractionDigits: 0
+              - label: Restarts 24h
+                query: round(sum(increase(kube_pod_container_status_restarts_total[24h]) * on(namespace, pod) group_left() kube_pod_info{node="k8s-n2"}) or vector(0))
+                format:
+                  type: number
         - k8s-n3:
             icon: kubernetes.png
+            href: https://grafana.frost.haus/d/7d57716318ee0dddbac5a7f451fb7753/node-exporter-nodes?var-instance=192.168.100.145:9100
             description: Worker · 192.168.100.145
             proxmoxNode: pve3
             proxmoxVMID: 103
+            widget:
+              type: prometheusmetric
+              url: http://kube-prometheus-stack-prometheus.kube-prometheus-stack.svc.cluster.local:9090
+              refreshInterval: 60000
+              metrics:
+              - label: Pods
+                query: count(kube_pod_info{node="k8s-n3"})
+                format:
+                  type: number
+              - label: Load 5m
+                query: node_load5 * on(instance) group_left(nodename) node_uname_info{nodename="k8s-n3"}
+                format:
+                  type: number
+                  options:
+                    maximumFractionDigits: 2
+              - label: Disk
+                query: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * on(instance) group_left(nodename) node_uname_info{nodename="k8s-n3"}
+                format:
+                  type: number
+                  suffix: "%"
+                  options:
+                    maximumFractionDigits: 0
+              - label: Restarts 24h
+                query: round(sum(increase(kube_pod_container_status_restarts_total[24h]) * on(namespace, pod) group_left() kube_pod_info{node="k8s-n3"}) or vector(0))
+                format:
+                  type: number
   widgets.yaml: |
     - logo:
         icon: https://raw.githubusercontent.com/bdfrost/argocd/main/charts/homepage/images/botanical-logo.jpg
