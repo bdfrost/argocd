@@ -12,6 +12,6 @@ image:
 # Radios are matched by USB serial, so they work in any port or order.
 # 915 MHz is the ThermoPro TP829B smoker thermometer and utility meters; its
 # auto gain and the TP828b decoder being off (-267) keep the TP829B readable.
-# Dec 27 2026 test: the two serials are swapped (433 on RTL_A, 915 on 57453410)
-# to see whether the antennas are on the opposite dongles. Swap back if worse.
-rtlConfig: '[{"name": "433", "freq": "433.92M", "id": "RTL_A"}, {"name": "915", "freq": "915M", "id": "57453410", "rate": "1024k", "hop_interval": 0, "protocols": "-267"}]'
+# Dec 27-31 2026: ran with the serials swapped. Side by side on 915 MHz, RTL_A
+# detected about 10x the frames of 57453410, so 915 belongs on RTL_A.
+rtlConfig: '[{"name": "433", "freq": "433.92M", "id": "57453410"}, {"name": "915", "freq": "915M", "id": "RTL_A", "rate": "1024k", "hop_interval": 0, "protocols": "-267"}]'
